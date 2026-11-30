@@ -131,21 +131,6 @@ internal static class Shared
             _ => (null, $"Unknown --provider '{value}'. Use openai or anthropic."),
         };
 
-    /// <summary>
-    /// Why <paramref name="endpoint"/> can't be used by this build, or null. The Anthropic .NET SDK
-    /// serialises its request models by reflection, which the CLI (NativeAOT, reflection-based
-    /// System.Text.Json off) doesn't have: every request would fail with a serialisation error.
-    /// The app is not AOT and runs Claude fine.
-    /// </summary>
-    internal static string? VlmUnavailableReason(VlmEndpointConfig endpoint) =>
-        endpoint.Provider == VlmProvider.Anthropic && endpoint.IsConfigured
-        && (!System.Runtime.CompilerServices.RuntimeFeature.IsDynamicCodeSupported
-            || !JsonSerializer.IsReflectionEnabledByDefault)
-            ? "Claude (the anthropic provider) isn't available in the command-line tool yet: Anthropic's " +
-              "SDK doesn't work in its ahead-of-time compiled build. Use it from the app (Copy as LaTeX), " +
-              "or pass --provider openai with an OpenAI-compatible endpoint."
-            : null;
-
     /// <summary>The <see cref="IVlmService"/> that speaks <paramref name="provider"/>'s protocol.</summary>
     internal static IVlmService CreateVlmClient(VlmProvider provider) => provider switch
     {

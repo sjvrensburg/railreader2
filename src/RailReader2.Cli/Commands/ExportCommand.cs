@@ -40,11 +40,7 @@ public static class ExportCommand
 
         VlmEndpointConfig? vlmEndpoint = null;
         if (!noVlm)
-        {
             vlmEndpoint = Shared.BuildVlmEndpoint(endpointOverride, modelOverride, apiKeyOverride, provider);
-            if (Shared.VlmUnavailableReason(vlmEndpoint) is { } unavailable)
-                return Program.Fail(unavailable + " Or pass --no-vlm.");
-        }
 
         var options = new MarkdownExportOptions
         {

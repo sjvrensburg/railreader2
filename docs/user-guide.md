@@ -743,7 +743,7 @@ railreader2-cli vlm <pdf> [options]
 
 | Option | Description |
 |--------|-------------|
-| `--provider <p>` | `openai` (OpenAI-compatible, default) or `anthropic`. Claude isn't available in the command-line tool yet (Anthropic's SDK doesn't run in its ahead-of-time compiled build): use it from the app |
+| `--provider <p>` | `openai` (OpenAI-compatible, default) or `anthropic` (Claude; `--endpoint` optional, key from `--api-key`, Settings or `$ANTHROPIC_API_KEY`) |
 | `--endpoint <url>` | OpenAI-compatible endpoint |
 | `--model <name>` | Model identifier |
 | `--api-key <key>` | API key (or set `$OPENAI_API_KEY`; blank for local endpoints) |
@@ -845,7 +845,7 @@ railreader2-cli export <pdf> [options]
 
 | Option | Description |
 |--------|-------------|
-| `--provider <p>` | `openai` (OpenAI-compatible, default) or `anthropic`. Claude isn't available in the command-line tool yet (Anthropic's SDK doesn't run in its ahead-of-time compiled build): use it from the app |
+| `--provider <p>` | `openai` (OpenAI-compatible, default) or `anthropic` (Claude; `--endpoint` optional, key from `--api-key`, Settings or `$ANTHROPIC_API_KEY`) |
 | `--endpoint <url>` | OpenAI-compatible endpoint |
 | `--model <name>` | Model identifier |
 | `--api-key <key>` | API key (or set `$OPENAI_API_KEY`; blank for local endpoints) |
