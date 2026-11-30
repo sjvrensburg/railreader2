@@ -30,9 +30,12 @@
   </Resources>
 
   <Applications>
+    <!-- SupportsMultipleInstances: required by the console execution alias below (makeappx refuses a
+         console alias without it). A full-trust desktop app starts a process per launch anyway. -->
     <Application Id="RailReader2"
       Executable="RailReader2.exe"
-      EntryPoint="Windows.FullTrustApplication">
+      EntryPoint="Windows.FullTrustApplication"
+      desktop4:SupportsMultipleInstances="true">
 
       <uap:VisualElements
         DisplayName="RailReader2"
