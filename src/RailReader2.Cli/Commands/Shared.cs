@@ -108,13 +108,16 @@ internal static class Shared
     {
         var appConfig = AppConfig.Load();
         var provider = providerOverride ?? appConfig.VlmProvider;
+        // AppConfig's endpoint/model/key belong to AppConfig's provider: with --provider naming another
+        // one, don't hand that provider's key (or endpoint/model) to a different service.
+        bool sameProvider = provider == appConfig.VlmProvider;
+        var configKey = sameProvider && !string.IsNullOrWhiteSpace(appConfig.VlmApiKey) ? appConfig.VlmApiKey : null;
         var apiKey = apiKeyOverride
-            ?? (string.IsNullOrWhiteSpace(appConfig.VlmApiKey)
-                ? (provider == VlmProvider.OpenAICompatible ? Environment.GetEnvironmentVariable("OPENAI_API_KEY") : null)
-                : appConfig.VlmApiKey);
+            ?? configKey
+            ?? (provider == VlmProvider.OpenAICompatible ? Environment.GetEnvironmentVariable("OPENAI_API_KEY") : null);
         return new VlmEndpointConfig(
-            endpointOverride ?? appConfig.VlmEndpoint,
-            modelOverride ?? appConfig.VlmModel,
+            endpointOverride ?? (sameProvider ? appConfig.VlmEndpoint : null),
+            modelOverride ?? (sameProvider ? appConfig.VlmModel : null),
             apiKey) { Provider = provider };
     }
 

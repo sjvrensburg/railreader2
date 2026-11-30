@@ -68,16 +68,24 @@ public static class VlmCommand
             endpointOverride, modelOverride, apiKeyOverride, provider);
 
         var eqCfg = Override(baseCfg, eqEndpoint, eqModel, eqApiKey);
-        if (Shared.VlmUnavailableReason(baseCfg) is { } unavailable && dumpCrops == null)
-            return Program.Fail(unavailable);
         var tblCfg = Override(baseCfg, tblEndpoint, tblModel, tblApiKey);
         var figCfg = Override(baseCfg, figEndpoint, figModel, figApiKey);
 
+        // Any per-class config can be the one that is set up (e.g. only --equation-model), so check
+        // them all, not just the base.
+        var unavailable = Shared.VlmUnavailableReason(eqCfg)
+            ?? Shared.VlmUnavailableReason(tblCfg)
+            ?? Shared.VlmUnavailableReason(figCfg);
+        if (unavailable != null && dumpCrops == null)
+            return Program.Fail(unavailable);
+
         bool anyEndpoint = eqCfg.IsConfigured || tblCfg.IsConfigured || figCfg.IsConfigured;
 
-        bool dryRun = dumpCrops != null && (!anyEndpoint || Shared.VlmUnavailableReason(baseCfg) != null);
+        bool dryRun = dumpCrops != null && (!anyEndpoint || unavailable != null);
         if (dryRun)
-            Console.Error.WriteLine("VLM endpoint not configured — running in dry mode (crops only, no API calls).");
+            Console.Error.WriteLine(unavailable != null
+                ? unavailable + " Running in dry mode (crops only, no API calls)."
+                : "VLM endpoint not configured — running in dry mode (crops only, no API calls).");
         else if (!anyEndpoint)
             return Program.Fail("VLM not configured. Use --endpoint and --model (or --provider anthropic --model <claude model>) or set it in Settings, or pass --dump-crops for a dry run.");
 
@@ -110,7 +118,8 @@ public static class VlmCommand
             List<byte[]?> pngs;
             try
             {
-                pngs = BlockCropRenderer.RenderBlocksAsPng(pdf, pageGroup.Key, bboxes, pageW, pageH, dpi);
+                pngs = BlockCropRenderer.RenderBlocksAsPng(pdf, pageGroup.Key, bboxes, pageW, pageH, dpi,
+                    uprightTurns: blocks.Select(t => t.Block.UprightTurns).ToList());
             }
             catch (Exception ex)
             {

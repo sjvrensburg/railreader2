@@ -133,9 +133,10 @@ public sealed partial class MainWindowViewModel
         };
         ShowStatusToast($"Sending to VLM ({label})...");
 
+        // Turn a sideways block (a rotated table) upright before the model reads it.
         var pngBytes = BlockCropRenderer.RenderBlockAsPng(
             doc.Pdf, vp.CurrentPage, block.BBox, vp.PageWidth, vp.PageHeight,
-            viewRotation: doc.ViewRotation);
+            uprightTurns: block.UprightTurns, viewRotation: doc.ViewRotation);
         if (pngBytes is null)
         {
             ShowStatusToast("Failed to render block");
