@@ -98,7 +98,8 @@ public sealed partial class MainWindowViewModel
         if (doc is null || vp is null) return;
 
         var pngBytes = BlockCropRenderer.RenderBlockAsPng(
-            doc.Pdf, vp.CurrentPage, block.BBox, vp.PageWidth, vp.PageHeight);
+            doc.Pdf, vp.CurrentPage, block.BBox, vp.PageWidth, vp.PageHeight,
+            viewRotation: doc.ViewRotation);
         if (pngBytes is null)
         {
             ShowStatusToast("Failed to render block");
@@ -132,7 +133,8 @@ public sealed partial class MainWindowViewModel
         ShowStatusToast($"Sending to VLM ({label})...");
 
         var pngBytes = BlockCropRenderer.RenderBlockAsPng(
-            doc.Pdf, vp.CurrentPage, block.BBox, vp.PageWidth, vp.PageHeight);
+            doc.Pdf, vp.CurrentPage, block.BBox, vp.PageWidth, vp.PageHeight,
+            viewRotation: doc.ViewRotation);
         if (pngBytes is null)
         {
             ShowStatusToast("Failed to render block");
