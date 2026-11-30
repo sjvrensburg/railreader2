@@ -57,7 +57,7 @@ When there is a new version:
 
 ### Opening a PDF
 
-Use **File > Open** or press `Ctrl+O` to open a PDF. You can also pass a file path as a command-line argument. When no file is open, a welcome panel shows an **Open a PDF…** button and a few quick hints for getting started with rail reading. Once you have opened some documents, it also lists your **recent documents** — each with a picture of its first page, how far you've read ("page 41 of 230") and how many notes it has — and a box for [searching all of them](#library-search). Click a document to open it where you left off. To take one off the list, right-click it and choose **Remove from Recent Documents**, or use **File > Recent Files > Remove from Recent**. This only shortens the list: the document's notes, portals and library entry stay.
+Use **File > Open** or press `Ctrl+O` to open a PDF, or drag one (or several) from your file manager onto the window — each opens in its own tab, and a dropped `.railreading` package is imported as from File > Open. You can also pass a file path as a command-line argument. When no file is open, a welcome panel shows an **Open a PDF…** button and a few quick hints for getting started with rail reading. Once you have opened some documents, it also lists your **recent documents** — each with a picture of its first page, how far you've read ("page 41 of 230") and how many notes it has — and a box for [searching all of them](#library-search). Click a document to open it where you left off. To take one off the list, right-click it and choose **Remove from Recent Documents**, or use **File > Recent Files > Remove from Recent**. This only shortens the list: the document's notes, portals and library entry stay.
 
 ### First steps
 
@@ -615,9 +615,10 @@ You can also **right-click** any detected block to open a context menu with **Co
 
 Open **Settings > AI Assistant** (turn on **Show advanced settings** first) and configure:
 
-- **Endpoint** — the URL of an OpenAI-compatible API (e.g., `http://localhost:11434/v1` for Ollama)
-- **Model** — the model name (e.g., `qwen2.5-vl:7b`, `lightonai/LightOnOCR-2-1B`, `gpt-4o`)
-- **API Key** — leave blank for local endpoints that don't require authentication
+- **Provider** — **OpenAI-compatible** (Ollama, vLLM, LM Studio, OpenAI, Gemini and other servers that speak the OpenAI API) or **Anthropic (Claude)**
+- **Endpoint** — the URL of an OpenAI-compatible API (e.g., `http://localhost:11434/v1` for Ollama). For Claude, leave it blank to use `https://api.anthropic.com`, or enter a gateway that speaks Anthropic's Messages API
+- **Model** — the model name (e.g., `qwen2.5-vl:7b`, `lightonai/LightOnOCR-2-1B`, `gpt-4o`, or for Claude `claude-sonnet-5-5`)
+- **API Key** — leave blank for local endpoints that don't require authentication. For Claude, leave it blank to use the `ANTHROPIC_API_KEY` environment variable. Switching provider clears the endpoint and key, so one provider's key is never sent to another
 
 Use the **Test Connection** button to verify your setup. The API key is stored locally in your config file.
 
@@ -630,6 +631,7 @@ Some local or OCR-specialised models (LightOnOCR, certain older Ollama builds) d
 ### Recommended models
 
 - **Cloud (OpenAI):** `gpt-5.4-nano-2026-03-17` — best accuracy for equations and tables. Requires an API key from [platform.openai.com](https://platform.openai.com). Note: sends cropped block images to external servers.
+- **Cloud (Claude):** `claude-sonnet-5-5` — choose **Anthropic (Claude)** as the provider. Requires an API key from [console.anthropic.com](https://console.anthropic.com), billed per use. Note: sends cropped block images to Anthropic.
 - **Local (Ollama):** `qwen2.5-vl:7b` — good general-purpose vision model, no data leaves your machine
 - **Local (vLLM + LightOnOCR):** `lightonai/LightOnOCR-2-1B` — specialised OCR model, fast local inference
 
@@ -741,6 +743,7 @@ railreader2-cli vlm <pdf> [options]
 
 | Option | Description |
 |--------|-------------|
+| `--provider <p>` | `openai` (OpenAI-compatible, default) or `anthropic` (Claude; `--endpoint` optional, key from `--api-key`, Settings or `$ANTHROPIC_API_KEY`) |
 | `--endpoint <url>` | OpenAI-compatible endpoint |
 | `--model <name>` | Model identifier |
 | `--api-key <key>` | API key (or set `$OPENAI_API_KEY`; blank for local endpoints) |
@@ -842,6 +845,7 @@ railreader2-cli export <pdf> [options]
 
 | Option | Description |
 |--------|-------------|
+| `--provider <p>` | `openai` (OpenAI-compatible, default) or `anthropic` (Claude; `--endpoint` optional, key from `--api-key`, Settings or `$ANTHROPIC_API_KEY`) |
 | `--endpoint <url>` | OpenAI-compatible endpoint |
 | `--model <name>` | Model identifier |
 | `--api-key <key>` | API key (or set `$OPENAI_API_KEY`; blank for local endpoints) |

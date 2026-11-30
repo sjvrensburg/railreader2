@@ -163,7 +163,9 @@
 
       <h3>Opening a PDF</h3>
       <p>
-        Use <strong>File &rarr; Open</strong> or press <code>Ctrl+O</code> to open a PDF.
+        Use <strong>File &rarr; Open</strong> or press <code>Ctrl+O</code> to open a PDF, or drag one
+        (or several) from your file manager onto the window &mdash; each opens in its own tab, and a
+        dropped <code>.railreading</code> package is imported as from File &rarr; Open.
         You can also pass a file path as a command-line argument.
         When no file is open, a welcome panel shows an <strong>Open a PDF&hellip;</strong> button and
         a few quick hints for getting started with rail reading. Once you have opened some documents,
@@ -1240,7 +1242,10 @@
       <h3>Setup</h3>
       <p>
         Open <strong>Settings &gt; AI Assistant</strong> (turn on <strong>Show advanced settings</strong>
-        first) and configure an OpenAI-compatible API endpoint.
+        first), choose a provider &mdash; <strong>OpenAI-compatible</strong> (Ollama, vLLM, LM Studio,
+        OpenAI, Gemini, &hellip;) or <strong>Anthropic (Claude)</strong> &mdash; and enter the endpoint,
+        model and API key. For Claude the endpoint can stay blank (<code>https://api.anthropic.com</code>),
+        and a blank key uses the <code>ANTHROPIC_API_KEY</code> environment variable.
         Use <strong>Test Connection</strong> to verify your setup.
       </p>
 
@@ -1258,6 +1263,9 @@
       <ul>
         <li><strong>Cloud (OpenAI):</strong> <code>gpt-5.4-nano-2026-03-17</code> &mdash;
             best accuracy for equations and tables. Requires an API key. Note: sends images to external servers.</li>
+        <li><strong>Cloud (Claude):</strong> <code>claude-sonnet-5-5</code> &mdash; choose
+            <strong>Anthropic (Claude)</strong> as the provider. Requires an API key, billed per use.
+            Note: sends images to Anthropic.</li>
         <li><strong>Local (Ollama):</strong> <code>qwen2.5-vl:7b</code> &mdash;
             good general-purpose vision model, no data leaves your machine</li>
         <li><strong>Local (vLLM + LightOnOCR):</strong> <code>lightonai/LightOnOCR-2-1B</code> &mdash;

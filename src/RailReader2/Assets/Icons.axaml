@@ -29,6 +29,8 @@
     <StreamGeometry x:Key="IconChevronLeft">m15 18-6-6 6-6</StreamGeometry>
     <StreamGeometry x:Key="IconChevronRight">m9 18 6-6-6-6</StreamGeometry>
     <StreamGeometry x:Key="IconPause">M15,3 H18 A1,1 0 0 1 19,4 V20 A1,1 0 0 1 18,21 H15 A1,1 0 0 1 14,20 V4 A1,1 0 0 1 15,3 Z M0 0 M6,3 H9 A1,1 0 0 1 10,4 V20 A1,1 0 0 1 9,21 H6 A1,1 0 0 1 5,20 V4 A1,1 0 0 1 6,3 Z</StreamGeometry>
+    <!-- Folder open: drop-to-open overlay. Lucide folder-open (ISC). -->
+    <StreamGeometry x:Key="IconFolderOpen">m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2</StreamGeometry>
     <StreamGeometry x:Key="IconPlus">M5 12h14 M0 0 M12 5v14</StreamGeometry>
     <StreamGeometry x:Key="IconPanelLeft">M5,3 H19 A2,2 0 0 1 21,5 V19 A2,2 0 0 1 19,21 H5 A2,2 0 0 1 3,19 V5 A2,2 0 0 1 5,3 Z M0 0 M9,3 V21</StreamGeometry>
     <!-- Crosshair: "start rail reading here" (click target). Lucide crosshair (ISC). -->

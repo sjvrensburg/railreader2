@@ -108,7 +108,7 @@ static class Program
     private static readonly HashSet<string> ValueOptions =
     [
         "output", "output-dir", "pages", "page", "block", "dpi", "effect", "intensity",
-        "format", "password", "figure-dir", "concurrency", "endpoint", "model", "api-key",
+        "format", "password", "figure-dir", "concurrency", "endpoint", "model", "api-key", "provider",
         "equation-endpoint", "equation-model", "equation-api-key",
         "table-endpoint", "table-model", "table-api-key",
         "figure-endpoint", "figure-model", "figure-api-key",

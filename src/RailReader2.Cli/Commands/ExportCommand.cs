@@ -23,6 +23,7 @@ public static class ExportCommand
         var endpointOverride = Program.GetOption(args, "endpoint");
         var modelOverride = Program.GetOption(args, "model");
         var apiKeyOverride = Program.GetOption(args, "api-key");
+        var providerStr = Program.GetOption(args, "provider");
         var promptStyleStr = Program.GetOption(args, "prompt-style");
         var noVlm = Program.HasFlag(args, "no-vlm");
         var noAnnotations = Program.HasFlag(args, "no-annotations");
@@ -34,9 +35,12 @@ public static class ExportCommand
         var (promptStyle, promptErr) = Shared.ParsePromptStyle(promptStyleStr);
         if (promptErr != null) return Program.Fail(promptErr);
 
+        var (provider, providerErr) = Shared.ParseVlmProvider(providerStr);
+        if (providerErr != null) return Program.Fail(providerErr);
+
         VlmEndpointConfig? vlmEndpoint = null;
         if (!noVlm)
-            vlmEndpoint = Shared.BuildVlmEndpoint(endpointOverride, modelOverride, apiKeyOverride);
+            vlmEndpoint = Shared.BuildVlmEndpoint(endpointOverride, modelOverride, apiKeyOverride, provider);
 
         var options = new MarkdownExportOptions
         {
@@ -118,9 +122,10 @@ public static class ExportCommand
         Console.WriteLine("  --figure-dir <dir>          Save figure PNGs (referenced in markdown)");
         Console.WriteLine();
         Console.WriteLine("VLM config (override AppConfig):");
-        Console.WriteLine("  --endpoint <url>            OpenAI-compatible endpoint");
+        Console.WriteLine("  --provider <p>              openai (OpenAI-compatible, default) | anthropic (Claude)");
+        Console.WriteLine("  --endpoint <url>            Endpoint URL (optional for anthropic)");
         Console.WriteLine("  --model <name>              Model identifier");
-        Console.WriteLine("  --api-key <key>             API key (else $OPENAI_API_KEY, else AppConfig)");
+        Console.WriteLine("  --api-key <key>             API key (else AppConfig, else $OPENAI_API_KEY / $ANTHROPIC_API_KEY)");
         Console.WriteLine("  --concurrency <n>           Parallel VLM requests (default: 2)");
         Console.WriteLine("  --prompt-style <style>      instruction (default) | ocr");
         Console.WriteLine("  --no-structured-output      Disable JSON schema response format");

@@ -334,9 +334,10 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     /// document — the annotation export service refuses an encrypted source.</summary>
     public bool CanExportAnnotated => HasDocument && !IsActiveDocumentEncrypted;
 
-    /// <summary>Block copy-as-LaTeX/Markdown/Description require a configured VLM endpoint (and an
+    /// <summary>Block copy-as-LaTeX/Markdown/Description require a configured VLM (a model, plus an endpoint
+    /// unless the provider has a default one) and an
     /// open document). Copy-as-Image needs neither a VLM (it is a local crop) — it gates on <see cref="HasDocument"/>.</summary>
-    public bool CanVlmCopyBlock => HasDocument && !string.IsNullOrWhiteSpace(AppConfig.VlmEndpoint);
+    public bool CanVlmCopyBlock => HasDocument && Services.VlmClients.EndpointFrom(AppConfig).IsConfigured;
 
     /// <summary>True when semi-auto scroll has parked on a stop unit (equation / table / figure /
     /// heading, or a column / page break) and is waiting for an explicit advance keypress. Drives

@@ -771,25 +771,36 @@
                         <TextBlock Classes="section first" Text="Vision Language Model" />
                         <Separator />
                         <TextBlock Classes="hint"
-                                   Text="Configure an OpenAI-compatible API endpoint to enable Copy as LaTeX (Ctrl+L). Works with Ollama, vLLM, LMStudio, or cloud APIs." />
+                                   Text="Connect a vision model to enable Copy as LaTeX (Ctrl+L), Markdown and Description. Use Claude, or any OpenAI-compatible API: Ollama, vLLM, LM Studio or a cloud service." />
 
-                        <Grid ColumnDefinitions="Auto,8,*" RowDefinitions="Auto,8,Auto,8,Auto" Margin="0,4,0,0">
-                            <TextBlock Grid.Row="0" Grid.Column="0" Text="Endpoint" VerticalAlignment="Center" />
-                            <TextBox Grid.Row="0" Grid.Column="2" Name="VlmEndpoint"
+                        <Grid ColumnDefinitions="Auto,8,*" RowDefinitions="Auto,8,Auto,8,Auto,8,Auto" Margin="0,4,0,0">
+                            <TextBlock Grid.Row="0" Grid.Column="0" Text="Provider" VerticalAlignment="Center" />
+                            <ComboBox Grid.Row="0" Grid.Column="2" Name="VlmProviderCombo" Width="320"
+                                      HorizontalAlignment="Left" SelectionChanged="OnVlmProviderChanged"
+                                      AutomationProperties.Name="Vision model provider">
+                                <ComboBoxItem Content="OpenAI-compatible (Ollama, vLLM, LM Studio, …)" />
+                                <ComboBoxItem Content="Anthropic (Claude)" />
+                            </ComboBox>
+
+                            <TextBlock Grid.Row="2" Grid.Column="0" Text="Endpoint" VerticalAlignment="Center" />
+                            <TextBox Grid.Row="2" Grid.Column="2" Name="VlmEndpoint"
                                      PlaceholderText="http://localhost:11434/v1"
                                      TextChanged="OnVlmTextChanged" />
 
-                            <TextBlock Grid.Row="2" Grid.Column="0" Text="Model" VerticalAlignment="Center" />
-                            <TextBox Grid.Row="2" Grid.Column="2" Name="VlmModelName"
+                            <TextBlock Grid.Row="4" Grid.Column="0" Text="Model" VerticalAlignment="Center" />
+                            <TextBox Grid.Row="4" Grid.Column="2" Name="VlmModelName"
                                      PlaceholderText="smolvlm:latest"
                                      TextChanged="OnVlmTextChanged" />
 
-                            <TextBlock Grid.Row="4" Grid.Column="0" Text="API Key" VerticalAlignment="Center" />
-                            <TextBox Grid.Row="4" Grid.Column="2" Name="VlmApiKey"
+                            <TextBlock Grid.Row="6" Grid.Column="0" Text="API Key" VerticalAlignment="Center" />
+                            <TextBox Grid.Row="6" Grid.Column="2" Name="VlmApiKey"
                                      PasswordChar="*"
                                      PlaceholderText="Leave blank if not required"
                                      TextChanged="OnVlmTextChanged" />
                         </Grid>
+
+                        <TextBlock Name="VlmProviderHint" Classes="status" TextWrapping="Wrap" IsVisible="False"
+                                   Text="Claude is sent each block you copy as an image, through Anthropic's API, which is billed per use. Leave the endpoint blank for api.anthropic.com, and the key blank to use the ANTHROPIC_API_KEY environment variable." />
 
                         <TextBlock Text="The API key is stored locally in your config file."
                                    Classes="status" />

@@ -1,8 +1,8 @@
 using RailReader.Core;
 using RailReader.Core.Models;
 using RailReader.Core.Services;
-using RailReader.Core.Vlm.OpenAI;
 using RailReader.Renderer.Skia;
+using RailReader2.Services;
 
 using static RailReader.Core.Services.VlmService;
 
@@ -98,7 +98,8 @@ public sealed partial class MainWindowViewModel
         if (doc is null || vp is null) return;
 
         var pngBytes = BlockCropRenderer.RenderBlockAsPng(
-            doc.Pdf, vp.CurrentPage, block.BBox, vp.PageWidth, vp.PageHeight);
+            doc.Pdf, vp.CurrentPage, block.BBox, vp.PageWidth, vp.PageHeight,
+            viewRotation: doc.ViewRotation);
         if (pngBytes is null)
         {
             ShowStatusToast("Failed to render block");
@@ -117,7 +118,8 @@ public sealed partial class MainWindowViewModel
 
     private async Task SendBlockToVlm(DocumentModel doc, Viewport vp, LayoutBlock block, BlockAction action)
     {
-        if (string.IsNullOrWhiteSpace(AppConfig.VlmEndpoint))
+        var endpoint = VlmClients.EndpointFrom(AppConfig);
+        if (!endpoint.IsConfigured)
         {
             ShowStatusToast("VLM not configured \u2014 check Settings");
             return;
@@ -131,17 +133,19 @@ public sealed partial class MainWindowViewModel
         };
         ShowStatusToast($"Sending to VLM ({label})...");
 
+        // Turn a sideways block (a rotated table) upright before the model reads it.
         var pngBytes = BlockCropRenderer.RenderBlockAsPng(
-            doc.Pdf, vp.CurrentPage, block.BBox, vp.PageWidth, vp.PageHeight);
+            doc.Pdf, vp.CurrentPage, block.BBox, vp.PageWidth, vp.PageHeight,
+            uprightTurns: block.UprightTurns, viewRotation: doc.ViewRotation);
         if (pngBytes is null)
         {
             ShowStatusToast("Failed to render block");
             return;
         }
 
-        IVlmService vlm = new OpenAIVlmClient();
+        IVlmService vlm = VlmClients.Create(endpoint.Provider);
         var result = await vlm.DescribeBlockAsync(
-            pngBytes, action, VlmEndpointConfig.FromCoreSettings(AppConfig.ToCoreSettings()),
+            pngBytes, action, endpoint,
             structuredOutput: AppConfig.VlmStructuredOutput);
 
         if (result.Error is not null)

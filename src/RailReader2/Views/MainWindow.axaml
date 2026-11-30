@@ -14,6 +14,7 @@
         <vm:MainWindowViewModel />
     </Design.DataContext>
 
+    <Panel>
     <DockPanel>
         <!-- Menu Bar -->
         <v:MenuBarView DockPanel.Dock="Top" DataContext="{Binding}"
@@ -123,4 +124,22 @@
             </DockPanel>
         </Grid>
     </DockPanel>
+
+    <!-- While a PDF or reading package is dragged over the window: what a drop will open.
+         Takes no input (MainWindow.FileDrop.cs). -->
+    <Border Name="DropHint" IsVisible="False" IsHitTestVisible="False" Margin="24"
+            Background="#80000000" CornerRadius="12"
+            BorderBrush="{DynamicResource SystemControlHighlightAccentBrush}" BorderThickness="3">
+        <Border Background="{DynamicResource SystemControlBackgroundAltHighBrush}"
+                BorderBrush="{DynamicResource SystemControlHighlightAccentBrush}" BorderThickness="2"
+                CornerRadius="12" Padding="28,20" BoxShadow="0 4 16 0 #40000000"
+                HorizontalAlignment="Center" VerticalAlignment="Center">
+            <StackPanel Spacing="10" HorizontalAlignment="Center">
+                <c:Icon Data="{StaticResource IconFolderOpen}" SizeFactor="3" HorizontalAlignment="Center" />
+                <TextBlock Name="DropHintText" FontSize="18" FontWeight="SemiBold"
+                           TextAlignment="Center" TextWrapping="Wrap" MaxWidth="520" />
+            </StackPanel>
+        </Border>
+    </Border>
+    </Panel>
 </Window>

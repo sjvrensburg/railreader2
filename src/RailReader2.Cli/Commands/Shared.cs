@@ -6,6 +6,7 @@ using RailReader.Core;
 using RailReader.Core.Analysis;
 using RailReader.Core.Models;
 using RailReader.Core.Services;
+using RailReader.Core.Vlm.Anthropic;
 using RailReader.Core.Vlm.OpenAI;
 
 namespace RailReader.Cli.Commands;
@@ -96,23 +97,46 @@ internal static class Shared
     }
 
     /// <summary>
-    /// Resolves a VLM endpoint configuration from CLI overrides, the persisted
-    /// AppConfig, and the OPENAI_API_KEY environment variable.
-    /// Precedence: explicit override > AppConfig > $OPENAI_API_KEY.
+    /// Resolves a VLM endpoint configuration from CLI overrides and the persisted AppConfig.
+    /// Precedence: explicit override > AppConfig > the provider's environment variable. For the
+    /// OpenAI-compatible provider that is $OPENAI_API_KEY; for Anthropic a blank key is left blank,
+    /// so the Anthropic SDK resolves credentials itself ($ANTHROPIC_API_KEY, …).
     /// </summary>
     internal static VlmEndpointConfig BuildVlmEndpoint(
-        string? endpointOverride = null, string? modelOverride = null, string? apiKeyOverride = null)
+        string? endpointOverride = null, string? modelOverride = null, string? apiKeyOverride = null,
+        VlmProvider? providerOverride = null)
     {
         var appConfig = AppConfig.Load();
+        var provider = providerOverride ?? appConfig.VlmProvider;
+        // AppConfig's endpoint/model/key belong to AppConfig's provider: with --provider naming another
+        // one, don't hand that provider's key (or endpoint/model) to a different service.
+        bool sameProvider = provider == appConfig.VlmProvider;
+        var configKey = sameProvider && !string.IsNullOrWhiteSpace(appConfig.VlmApiKey) ? appConfig.VlmApiKey : null;
         var apiKey = apiKeyOverride
-            ?? (string.IsNullOrWhiteSpace(appConfig.VlmApiKey)
-                ? Environment.GetEnvironmentVariable("OPENAI_API_KEY")
-                : appConfig.VlmApiKey);
+            ?? configKey
+            ?? (provider == VlmProvider.OpenAICompatible ? Environment.GetEnvironmentVariable("OPENAI_API_KEY") : null);
         return new VlmEndpointConfig(
-            endpointOverride ?? appConfig.VlmEndpoint,
-            modelOverride ?? appConfig.VlmModel,
-            apiKey);
+            endpointOverride ?? (sameProvider ? appConfig.VlmEndpoint : null),
+            modelOverride ?? (sameProvider ? appConfig.VlmModel : null),
+            apiKey) { Provider = provider };
     }
+
+    /// <summary>Parses <c>--provider</c>: null when absent, else the provider or an error.</summary>
+    internal static (VlmProvider? Provider, string? Error) ParseVlmProvider(string? value) =>
+        value?.Trim().ToLowerInvariant() switch
+        {
+            null => (null, null),
+            "openai" or "openai-compatible" or "openaicompatible" => (VlmProvider.OpenAICompatible, null),
+            "anthropic" or "claude" => (VlmProvider.Anthropic, null),
+            _ => (null, $"Unknown --provider '{value}'. Use openai or anthropic."),
+        };
+
+    /// <summary>The <see cref="IVlmService"/> that speaks <paramref name="provider"/>'s protocol.</summary>
+    internal static IVlmService CreateVlmClient(VlmProvider provider) => provider switch
+    {
+        VlmProvider.Anthropic => new AnthropicVlmClient(),
+        _ => new OpenAIVlmClient(),
+    };
 
     internal static OutlineEntryOutput SerializeOutlineEntry(OutlineEntry entry) => new()
     {
