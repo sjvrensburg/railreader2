@@ -30,9 +30,12 @@
   </Resources>
 
   <Applications>
+    <!-- SupportsMultipleInstances: required by the console execution alias below (makeappx refuses a
+         console alias without it). A full-trust desktop app starts a process per launch anyway. -->
     <Application Id="RailReader2"
       Executable="RailReader2.exe"
-      EntryPoint="Windows.FullTrustApplication">
+      EntryPoint="Windows.FullTrustApplication"
+      desktop4:SupportsMultipleInstances="true">
 
       <uap:VisualElements
         DisplayName="RailReader2"
@@ -62,36 +65,22 @@
             </uap:SupportedFileTypes>
           </uap:FileTypeAssociation>
         </uap:Extension>
-      </Extensions>
-
-    </Application>
-
-    <!-- railreader2-mcp: the read-only MCP server AI tools connect to (roadmap M8). Not in the Start menu;
-         reached through its execution alias, which Windows keeps at a stable path
-         (%LOCALAPPDATA%\Microsoft\WindowsApps\railreader2-mcp.exe) across Store updates. A console
-         program: the agent talks to it over stdin/stdout. Runs inside the package, so it sees the same
-         (possibly virtualised) AppData as the app. Checked by msix/test-msix-install.ps1. -->
-    <Application Id="RailReader2Mcp"
-      Executable="RailReader2.Mcp.exe"
-      EntryPoint="Windows.FullTrustApplication"
-      desktop4:Subsystem="console"
-      desktop4:SupportsMultipleInstances="true">
-
-      <uap:VisualElements
-        DisplayName="RailReader2 MCP server"
-        Description="Lets AI tools read your RailReader2 notes"
-        BackgroundColor="#141c2b"
-        Square150x150Logo="Assets\Square150x150Logo.png"
-        Square44x44Logo="Assets\Square44x44Logo.png"
-        AppListEntry="none" />
-
-      <Extensions>
-        <uap5:Extension Category="windows.appExecutionAlias">
+        <!-- railreader2-mcp: the read-only MCP server AI tools connect to (roadmap M8), reached through
+             this execution alias, which Windows keeps at a stable path
+             (%LOCALAPPDATA%\Microsoft\WindowsApps\railreader2-mcp.exe) across Store updates. The alias
+             names its own Executable, so the server needs no Application of its own: a second, hidden
+             Application (one hidden from the app list) is a "headless app" the Store refuses without a waiver.
+             A console program: the agent talks to it over stdin/stdout. Runs inside the package, so it
+             sees the same (possibly virtualised) AppData as the app. Checked by msix/test-msix-install.ps1. -->
+        <uap5:Extension Category="windows.appExecutionAlias"
+          Executable="RailReader2.Mcp.exe"
+          EntryPoint="Windows.FullTrustApplication">
           <uap5:AppExecutionAlias desktop4:Subsystem="console">
             <uap5:ExecutionAlias Alias="railreader2-mcp.exe" />
           </uap5:AppExecutionAlias>
         </uap5:Extension>
       </Extensions>
+
     </Application>
   </Applications>
 

@@ -87,19 +87,28 @@ public static class ExportCommand
         if (outputPath != null)
             Console.Error.WriteLine($"Markdown exported to {Path.GetFullPath(outputPath)}");
 
-        // Unlike the sibling commands (render/structure/annotations/vlm), there's no failed-item count
-        // to check here: MarkdownExportService.ExportAsync returns plain Task with no failure signal,
-        // and a page whose VLM transcription fails still exports successfully — the error is written
-        // into the Markdown as inline text (graceful degradation, by design). ExportAsync throwing is
-        // already caught by Program.Main's top-level catch and mapped to exit 1, so 0 here correctly
-        // means "the document was exported" for the current Core API.
+        // Core 0.97.0 (RailReaderCore#234): the final progress report carries the export's VLM totals.
+        // Like render/vlm, a run with failed items exits 1; the Markdown is still written (failed
+        // blocks fall back to their text layer), and Core has already logged each failure.
+        if (progress.Last is { HasVlmFailures: true } last)
+        {
+            Console.Error.WriteLine(
+                $"VLM: {last.VlmBlocksFailed} of {last.VlmBlocksAttempted} block(s) failed" +
+                (last.VlmBlocksSkipped > 0 ? $", {last.VlmBlocksSkipped} skipped" : "") +
+                " — those blocks fell back to their text layer.");
+            return 1;
+        }
         return 0;
     }
 
     private sealed class ConsoleExportProgress : IProgress<ExportProgress>
     {
+        /// <summary>The latest report; the final one carries the export's VLM totals.</summary>
+        public ExportProgress? Last { get; private set; }
+
         public void Report(ExportProgress value)
         {
+            Last = value;
             Console.Error.WriteLine($"  [{value.CurrentPage}/{value.TotalPages}] {value.Status}");
         }
     }
@@ -129,6 +138,9 @@ public static class ExportCommand
         Console.WriteLine("  --concurrency <n>           Parallel VLM requests (default: 2)");
         Console.WriteLine("  --prompt-style <style>      instruction (default) | ocr");
         Console.WriteLine("  --no-structured-output      Disable JSON schema response format");
+        Console.WriteLine();
+        Console.WriteLine("Exit status: 0 exported; 1 exported, but some VLM calls failed (those blocks use");
+        Console.WriteLine("their text layer; see the warnings), or the export itself failed.");
         Console.WriteLine();
         Console.WriteLine("Graceful degradation:");
         Console.WriteLine("  With ONNX + VLM:     Full fidelity (headings, LaTeX, tables, figures)");

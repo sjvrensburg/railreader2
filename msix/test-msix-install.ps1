@@ -149,7 +149,7 @@ Set-Content -Path '$claudeDir\new-in-package.json' -Value 'NEW' -Encoding ASCII
 Set-Content -Path '$done' -Value 'done' -Encoding ASCII
 "@
     try {
-        Invoke-CommandInDesktopPackage -PackageFamilyName $pfn -AppId 'RailReader2Mcp' `
+        Invoke-CommandInDesktopPackage -PackageFamilyName $pfn -AppId 'RailReader2' `
             -Command "$env:windir\System32\WindowsPowerShell\v1.0\powershell.exe" `
             -Args "-NoProfile -ExecutionPolicy Bypass -File `"$probe`""
         $deadline = (Get-Date).AddSeconds(60)
