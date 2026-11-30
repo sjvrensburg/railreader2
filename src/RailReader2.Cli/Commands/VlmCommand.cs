@@ -32,6 +32,7 @@ public static class VlmCommand
         var endpointOverride = Program.GetOption(args, "endpoint");
         var modelOverride = Program.GetOption(args, "model");
         var apiKeyOverride = Program.GetOption(args, "api-key");
+        var providerStr = Program.GetOption(args, "provider");
         var eqEndpoint = Program.GetOption(args, "equation-endpoint");
         var eqModel = Program.GetOption(args, "equation-model");
         var eqApiKey = Program.GetOption(args, "equation-api-key");
@@ -60,23 +61,25 @@ public static class VlmCommand
         var (promptStyle, promptErr) = Shared.ParsePromptStyle(promptStyleStr);
         if (promptErr != null) return Program.Fail(promptErr);
 
+        var (provider, providerErr) = Shared.ParseVlmProvider(providerStr);
+        if (providerErr != null) return Program.Fail(providerErr);
+
         var baseCfg = Shared.BuildVlmEndpoint(
-            endpointOverride, modelOverride, apiKeyOverride);
+            endpointOverride, modelOverride, apiKeyOverride, provider);
 
         var eqCfg = Override(baseCfg, eqEndpoint, eqModel, eqApiKey);
+        if (Shared.VlmUnavailableReason(baseCfg) is { } unavailable && dumpCrops == null)
+            return Program.Fail(unavailable);
         var tblCfg = Override(baseCfg, tblEndpoint, tblModel, tblApiKey);
         var figCfg = Override(baseCfg, figEndpoint, figModel, figApiKey);
 
-        bool anyEndpoint =
-            !string.IsNullOrWhiteSpace(eqCfg.Endpoint) ||
-            !string.IsNullOrWhiteSpace(tblCfg.Endpoint) ||
-            !string.IsNullOrWhiteSpace(figCfg.Endpoint);
+        bool anyEndpoint = eqCfg.IsConfigured || tblCfg.IsConfigured || figCfg.IsConfigured;
 
-        bool dryRun = dumpCrops != null && !anyEndpoint;
+        bool dryRun = dumpCrops != null && (!anyEndpoint || Shared.VlmUnavailableReason(baseCfg) != null);
         if (dryRun)
             Console.Error.WriteLine("VLM endpoint not configured — running in dry mode (crops only, no API calls).");
         else if (!anyEndpoint)
-            return Program.Fail("VLM endpoint not configured. Use --endpoint or set it in Settings, or pass --dump-crops for a dry run.");
+            return Program.Fail("VLM not configured. Use --endpoint and --model (or --provider anthropic --model <claude model>) or set it in Settings, or pass --dump-crops for a dry run.");
 
         var (targets, buildErr) = BuildTargets(pdf, pageRange, singlePageStr, singleBlockStr,
             fromStructure, wantedRoles, minConfidence);
@@ -133,7 +136,7 @@ public static class VlmCommand
         var results = new List<VlmBlockResult>(prepared.Count);
         if (!dryRun)
         {
-            IVlmService vlm = new OpenAIVlmClient();
+            IVlmService vlm = Shared.CreateVlmClient(baseCfg.Provider);
             using var gate = new SemaphoreSlim(concurrency);
             var tasks = new List<Task<VlmBlockResult>>(prepared.Count);
             int done = 0;
@@ -152,8 +155,8 @@ public static class VlmCommand
                         VlmService.VlmResult result;
                         if (p.Png == null)
                             result = new VlmService.VlmResult(null, "Failed to render crop");
-                        else if (string.IsNullOrWhiteSpace(classCfg.Endpoint))
-                            result = new VlmService.VlmResult(null, $"No endpoint configured for {action}");
+                        else if (!classCfg.IsConfigured)
+                            result = new VlmService.VlmResult(null, $"No endpoint or model configured for {action}");
                         else
                             result = await vlm.DescribeBlockAsync(
                                 p.Png, action, classCfg, promptStyle, structuredOutput: !noStructured);
@@ -362,7 +365,7 @@ public static class VlmCommand
     }
 
     static VlmEndpointConfig Override(VlmEndpointConfig baseCfg, string? endpoint, string? model, string? apiKey) =>
-        new(endpoint ?? baseCfg.Endpoint, model ?? baseCfg.Model, apiKey ?? baseCfg.ApiKey);
+        baseCfg with { Endpoint = endpoint ?? baseCfg.Endpoint, Model = model ?? baseCfg.Model, ApiKey = apiKey ?? baseCfg.ApiKey };
 
     static VlmEndpointConfig PickConfig(VlmService.BlockAction action,
         VlmEndpointConfig eq, VlmEndpointConfig tbl, VlmEndpointConfig fig) =>
@@ -452,9 +455,10 @@ public static class VlmCommand
         Console.WriteLine("  --dump-crops <dir>    Write PNG crops to disk");
         Console.WriteLine();
         Console.WriteLine("VLM config (override AppConfig):");
-        Console.WriteLine("  --endpoint <url>            OpenAI-compatible endpoint (default for all classes)");
+        Console.WriteLine("  --provider <p>              openai (OpenAI-compatible, default) | anthropic (Claude)");
+        Console.WriteLine("  --endpoint <url>            Endpoint URL (default for all classes; optional for anthropic)");
         Console.WriteLine("  --model <name>              Model identifier (default for all classes)");
-        Console.WriteLine("  --api-key <key>             API key (else $OPENAI_API_KEY, else AppConfig)");
+        Console.WriteLine("  --api-key <key>             API key (else AppConfig, else $OPENAI_API_KEY / $ANTHROPIC_API_KEY)");
         Console.WriteLine("  --prompt-style <style>      instruction (default) | ocr");
         Console.WriteLine();
         Console.WriteLine("Per-class overrides (fall back to defaults above):");

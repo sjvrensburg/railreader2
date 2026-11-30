@@ -144,13 +144,14 @@
         railreader2 provides an optional <strong>Copy as LaTeX</strong> feature (keyboard
         shortcut <code>Ctrl+L</code>) and a corresponding CLI subcommand
         (<code>railreader2-cli vlm</code>) that send cropped images of detected layout blocks
-        (equations, tables, figures) to an OpenAI-compatible Vision Language Model API for
+        (equations, tables, figures) to a Vision Language Model API (OpenAI-compatible, or
+        Anthropic&rsquo;s Claude) for
         transcription. This feature is <strong>disabled by default</strong> and requires
         explicit user action to enable:
       </p>
       <ol>
-        <li>Open <strong>Settings &gt; VLM</strong> and enter an endpoint URL, model name,
-          and (optionally) an API key.</li>
+        <li>Open <strong>Settings &gt; AI Assistant</strong>, choose a provider and enter an endpoint
+          URL, model name, and (optionally) an API key.</li>
         <li>Press <code>Ctrl+L</code>, use the context menu, or invoke the CLI subcommand to
           send a block to the configured endpoint.</li>
       </ol>
@@ -158,7 +159,7 @@
         You choose the endpoint. It may be a fully local server (such as
         <a href="https://ollama.com">Ollama</a> or
         <a href="https://docs.vllm.ai">vLLM</a> running on your own machine), in which case
-        no data leaves your device, or a cloud API (such as OpenAI, Google Gemini, or any
+        no data leaves your device, or a cloud API (such as Anthropic&rsquo;s Claude, OpenAI, Google Gemini, or any
         other OpenAI-compatible provider), in which case the cropped block image and prompt
         text are transmitted to that provider.
       </p>

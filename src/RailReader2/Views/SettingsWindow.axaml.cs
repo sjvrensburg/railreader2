@@ -9,7 +9,6 @@ using RailReader.Core.Analysis.WebGpu;
 using RailReader.Core.Models;
 using RailReader.Core.Ocr.RapidOcr;
 using RailReader.Core.Services;
-using RailReader.Core.Vlm.OpenAI;
 using RailReader2.Services;
 using RailReader2.ViewModels;
 
@@ -154,6 +153,8 @@ public partial class SettingsWindow : Window
             StopRolesList);
         BuildStopRoleGroups(c.AutoScrollStopClasses);
 
+        VlmProviderCombo.SelectedIndex = c.VlmProvider == VlmProvider.Anthropic ? 1 : 0;
+        UpdateVlmProviderHints(c.VlmProvider);
         VlmEndpoint.Text = c.VlmEndpoint ?? "";
         VlmModelName.Text = c.VlmModel ?? "";
         VlmApiKey.Text = c.VlmApiKey ?? "";
@@ -795,6 +796,7 @@ public partial class SettingsWindow : Window
         c.AutoScrollLinePauseMs = (double)(AutoScrollLinePause.Value ?? 400m);
         c.AutoScrollTriggerDelayMs = (double)(AutoScrollTriggerDelay.Value ?? 2000m);
         c.JumpPercentage = (double)(JumpPercentage.Value ?? 25m);
+        c.VlmProvider = VlmProviderCombo.SelectedIndex == 1 ? VlmProvider.Anthropic : VlmProvider.OpenAICompatible;
         c.VlmEndpoint = string.IsNullOrWhiteSpace(VlmEndpoint.Text) ? null : VlmEndpoint.Text.Trim();
         c.VlmModel = string.IsNullOrWhiteSpace(VlmModelName.Text) ? null : VlmModelName.Text.Trim();
         c.VlmApiKey = string.IsNullOrWhiteSpace(VlmApiKey.Text) ? null : VlmApiKey.Text.Trim();
@@ -1526,6 +1528,7 @@ public partial class SettingsWindow : Window
         vm.AppConfig.LineHighlightEnabled = defaults.LineHighlightEnabled;
         vm.AppConfig.LineHighlightTint = defaults.LineHighlightTint;
         vm.AppConfig.LineHighlightOpacity = defaults.LineHighlightOpacity;
+        vm.AppConfig.VlmProvider = defaults.VlmProvider;
         vm.AppConfig.VlmEndpoint = defaults.VlmEndpoint;
         vm.AppConfig.VlmModel = defaults.VlmModel;
         vm.AppConfig.VlmApiKey = defaults.VlmApiKey;
@@ -1546,6 +1549,23 @@ public partial class SettingsWindow : Window
     private void OnVlmTextChanged(object? sender, TextChangedEventArgs e) => SaveToConfig();
 
     private void OnVlmCheckChanged(object? sender, RoutedEventArgs e) => SaveToConfig();
+
+    private void OnVlmProviderChanged(object? sender, SelectionChangedEventArgs e)
+    {
+        UpdateVlmProviderHints(VlmProviderCombo.SelectedIndex == 1 ? VlmProvider.Anthropic : VlmProvider.OpenAICompatible);
+        VlmTestResult.Text = "";
+        SaveToConfig();
+    }
+
+    /// <summary>Placeholders and the note under the fields follow the chosen provider.</summary>
+    private void UpdateVlmProviderHints(VlmProvider provider)
+    {
+        bool claude = provider == VlmProvider.Anthropic;
+        VlmEndpoint.PlaceholderText = claude ? "Blank for https://api.anthropic.com" : "http://localhost:11434/v1";
+        VlmModelName.PlaceholderText = claude ? "claude-sonnet-5-5" : "smolvlm:latest";
+        VlmApiKey.PlaceholderText = claude ? "Blank to use ANTHROPIC_API_KEY" : "Leave blank if not required";
+        VlmProviderHint.IsVisible = claude;
+    }
 
     // --- Custom layout model ---
 
@@ -1649,9 +1669,12 @@ public partial class SettingsWindow : Window
         var config = Vm?.AppConfig;
         if (config is null) return;
 
-        if (string.IsNullOrWhiteSpace(config.VlmEndpoint))
+        var endpoint = VlmClients.EndpointFrom(config);
+        if (!endpoint.IsConfigured)
         {
-            VlmTestResult.Text = "Enter an endpoint URL first.";
+            VlmTestResult.Text = endpoint.Provider == VlmProvider.Anthropic
+                ? "Enter a model name first."
+                : "Enter an endpoint URL and a model name first.";
             return;
         }
 
@@ -1659,8 +1682,8 @@ public partial class SettingsWindow : Window
         TestVlmButton.IsEnabled = false;
         try
         {
-            IVlmService vlm = new OpenAIVlmClient();
-            var result = await vlm.TestConnectionAsync(VlmEndpointConfig.FromCoreSettings(config.ToCoreSettings()));
+            IVlmService vlm = VlmClients.Create(endpoint.Provider);
+            var result = await vlm.TestConnectionAsync(endpoint);
             VlmTestResult.Text = result ?? "Connection successful!";
         }
         catch (Exception ex)

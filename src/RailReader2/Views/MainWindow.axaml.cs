@@ -39,6 +39,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        SetUpFileDrop();
         // Mouse side buttons → Back / Forward anywhere in the window. A press on a viewport is handled
         // there (it also focuses that view), so this only sees presses on the chrome and side panel.
         AddHandler(PointerPressedEvent, OnHistoryButtonPressed, Avalonia.Interactivity.RoutingStrategies.Bubble);
