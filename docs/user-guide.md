@@ -853,6 +853,8 @@ railreader2-cli export <pdf> [options]
 | `--prompt-style <style>` | `instruction` (default) or `ocr` |
 | `--no-structured-output` | Disable JSON schema response format |
 
+If any VLM call fails (a bad key, an unknown model, an unreachable server), the export still writes the Markdown — those blocks use their text layer — logs a warning per block, and exits with status 1. A failure every later call would repeat (a missing or rejected key, an unknown model) stops VLM calls for the rest of the export, as do three unreachable-server failures in a row.
+
 ```bash
 # Basic export (text + headings, equations/figures as placeholders)
 railreader2-cli export paper.pdf --no-vlm --output paper.md
