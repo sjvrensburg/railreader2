@@ -1554,6 +1554,14 @@ public partial class SettingsWindow : Window
     {
         UpdateVlmProviderHints(VlmProviderCombo.SelectedIndex == 1 ? VlmProvider.Anthropic : VlmProvider.OpenAICompatible);
         VlmTestResult.Text = "";
+        // A key belongs to the provider it was issued by: keeping it across a switch would send, say,
+        // an Anthropic key to whatever OpenAI-compatible URL is typed next. Only on a real change by
+        // the reader, not while the window loads the saved provider.
+        if (!_loading && !string.IsNullOrEmpty(VlmApiKey.Text))
+        {
+            VlmApiKey.Text = "";
+            VlmTestResult.Text = "The API key was cleared: enter the key for this provider.";
+        }
         SaveToConfig();
     }
 
