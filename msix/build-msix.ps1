@@ -78,6 +78,11 @@ Write-Host "[3/5] Copying MSIX manifest and assets..."
 $assetsDir = Join-Path $publishDir "Assets"
 New-Item -ItemType Directory -Force -Path $assetsDir | Out-Null
 $manifestPath = Join-Path $publishDir "AppxManifest.xml"
+# The Store refuses a "headless app" (an Application with AppListEntry="none") unless the publisher
+# holds a HeadlessAppBypass waiver; 3.92.0.0 was rejected for it. Put aliases on the main Application.
+if (Select-String -Path "$scriptDir\Package.appxmanifest" -Pattern 'AppListEntry\s*=\s*"none"' -Quiet) {
+    throw 'Package.appxmanifest declares an Application with AppListEntry="none": the Store rejects headless apps.'
+}
 Copy-Item "$scriptDir\Package.appxmanifest" -Destination $manifestPath -Force
 Copy-Item "$scriptDir\Assets\*" -Destination $assetsDir -Force
 if ($Version) {
