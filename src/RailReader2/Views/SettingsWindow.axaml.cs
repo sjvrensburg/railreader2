@@ -1554,13 +1554,19 @@ public partial class SettingsWindow : Window
     {
         UpdateVlmProviderHints(VlmProviderCombo.SelectedIndex == 1 ? VlmProvider.Anthropic : VlmProvider.OpenAICompatible);
         VlmTestResult.Text = "";
-        // A key belongs to the provider it was issued by: keeping it across a switch would send, say,
-        // an Anthropic key to whatever OpenAI-compatible URL is typed next. Only on a real change by
-        // the reader, not while the window loads the saved provider.
-        if (!_loading && !string.IsNullOrEmpty(VlmApiKey.Text))
+        // A key and endpoint belong to the provider they were set up for: keeping the key across a
+        // switch would send, say, an Anthropic key to whatever OpenAI-compatible URL is typed next, and
+        // an Ollama URL means nothing to Claude. Only on a real change by the reader, not while the
+        // window loads the saved provider.
+        if (!_loading)
         {
-            VlmApiKey.Text = "";
-            VlmTestResult.Text = "The API key was cleared: enter the key for this provider.";
+            var cleared = new List<string>(2);
+            if (!string.IsNullOrEmpty(VlmEndpoint.Text)) { VlmEndpoint.Text = ""; cleared.Add("endpoint"); }
+            if (!string.IsNullOrEmpty(VlmApiKey.Text)) { VlmApiKey.Text = ""; cleared.Add("API key"); }
+            if (cleared.Count > 0)
+                VlmTestResult.Text = cleared.Count == 2
+                    ? "The endpoint and API key were cleared: enter them for this provider."
+                    : $"The {cleared[0]} was cleared: enter it for this provider.";
         }
         SaveToConfig();
     }

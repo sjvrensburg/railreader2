@@ -618,7 +618,7 @@ Open **Settings > AI Assistant** (turn on **Show advanced settings** first) and 
 - **Provider** — **OpenAI-compatible** (Ollama, vLLM, LM Studio, OpenAI, Gemini and other servers that speak the OpenAI API) or **Anthropic (Claude)**
 - **Endpoint** — the URL of an OpenAI-compatible API (e.g., `http://localhost:11434/v1` for Ollama). For Claude, leave it blank to use `https://api.anthropic.com`, or enter a gateway that speaks Anthropic's Messages API
 - **Model** — the model name (e.g., `qwen2.5-vl:7b`, `lightonai/LightOnOCR-2-1B`, `gpt-4o`, or for Claude `claude-sonnet-5-5`)
-- **API Key** — leave blank for local endpoints that don't require authentication. For Claude, leave it blank to use the `ANTHROPIC_API_KEY` environment variable. Switching provider clears the key, so one provider's key is never sent to another
+- **API Key** — leave blank for local endpoints that don't require authentication. For Claude, leave it blank to use the `ANTHROPIC_API_KEY` environment variable. Switching provider clears the endpoint and key, so one provider's key is never sent to another
 
 Use the **Test Connection** button to verify your setup. The API key is stored locally in your config file.
 
