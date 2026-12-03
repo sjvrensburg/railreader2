@@ -62,7 +62,13 @@ public partial class SettingsWindow : Window
         InitializeComponent();
         DialogStacking.KeepAboveFullscreenOwner(this);
         InitAdvancedView();
+        LayoutModelDownloader.DownloadsChanged += OnDownloadsChanged;
     }
+
+    /// <summary>A model download started or finished somewhere (this window or a task card): the
+    /// GPU Download button is off while its file is in flight.</summary>
+    private void OnDownloadsChanged()
+        => Dispatcher.UIThread.Post(() => DownloadGpuModelButton.IsEnabled = _gpuDownloadCts is null && GpuDownloadAllowed());
 
     /// <summary>Selects the tab whose <c>TabItem.Header</c> matches <paramref name="header"/>
     /// (e.g. "Scanned Pages"), revealing the advanced view first if that tab lives there. Call any
@@ -218,6 +224,25 @@ public partial class SettingsWindow : Window
         var prefs = DisplayGpuPreferences.Load();
         prefs.PreferDiscreteGpu = PreferDiscreteGpuCheck.IsChecked == true;
         prefs.Save();
+        UpdateRestartBar();
+    }
+
+    /// <summary>Shows the Restart now bar while a startup-only setting differs from what is running.</summary>
+    private void UpdateRestartBar()
+    {
+        if (Vm is not { } vm) return;
+        var reasons = vm.RestartPendingReasons();
+        RestartBar.IsVisible = reasons.Count > 0;
+        if (reasons.Count > 0)
+            RestartBarText.Text = $"Your {string.Join(" and ", reasons)} change{(reasons.Count > 1 ? "s take" : " takes")} effect after a restart.";
+    }
+
+    /// <summary>Closes Settings, then restarts with the open documents (MainWindowViewModel.RestartApp).</summary>
+    private void OnRestartNow(object? sender, RoutedEventArgs e)
+    {
+        if (Vm is not { } vm) return;
+        Close();
+        vm.RestartApp();
     }
 
     private void UpdateOcrStatus()
@@ -372,8 +397,8 @@ public partial class SettingsWindow : Window
         }
         DownloadOcrModelButton.IsEnabled = true;
         var state = OcrModelDownloader.IsInstalled(desc)
-            ? $"{desc.DisplayName} installed. Restart to apply if just switched."
-            : $"{desc.DisplayName} not installed (~{desc.ApproxSizeMb} MB). Press Download, then restart to apply.";
+            ? $"{desc.DisplayName} installed."
+            : $"{desc.DisplayName} not installed (~{desc.ApproxSizeMb} MB). Press Download to install it.";
         OcrLanguageStatus.Text = state + RecognitionCostHint(desc);
     }
 
@@ -427,7 +452,7 @@ public partial class SettingsWindow : Window
 
             OcrLanguageStatus.Text = result switch
             {
-                { Ok: true } => $"Installed {desc.DisplayName}. Restart to apply.",
+                { Ok: true } => $"Installed {desc.DisplayName}.",
                 { Error: "Cancelled." } => "Download cancelled.",
                 _ => $"Download failed: {result.Error}",
             };
@@ -444,6 +469,7 @@ public partial class SettingsWindow : Window
                 _ocrDownloadCts = null;
             }
             cts.Dispose();
+            UpdateModelsOverview(); // a downloaded pack that is selected makes a restart pending
         }
     }
 
@@ -494,7 +520,7 @@ public partial class SettingsWindow : Window
                 {
                     var heron = HeronModelLocator.FindModelPath();
                     BuiltinAnalyzerStatus.Text = heron != null
-                        ? $"Heron model: {heron}  Restart to apply.{gpuNote}"
+                        ? $"Heron model: {heron}{gpuNote}"
                         : $"Heron model not found ({HeronModelLocator.FileName}). Press Download to install it; until then the app falls back to another installed model.{gpuNote}";
                     break;
                 }
@@ -502,7 +528,7 @@ public partial class SettingsWindow : Window
                 {
                     var pps = PPDocLayoutSModelLocator.FindModelPath();
                     BuiltinAnalyzerStatus.Text = pps != null
-                        ? $"PP-DocLayout-S model: {pps}  Restart to apply."
+                        ? $"PP-DocLayout-S model: {pps}"
                         : $"PP-DocLayout-S model not found ({PPDocLayoutSModelLocator.FileName}). Press Download to install it.";
                     break;
                 }
@@ -511,7 +537,7 @@ public partial class SettingsWindow : Window
                     var v4 = PPDocLayoutV4ModelLocator.Find();
                     var int8 = LayoutModelRegistry.PPDocLayoutV4Int8;
                     BuiltinAnalyzerStatus.Text = v4 is { } found
-                        ? $"PP-DocLayoutV4 model: {found.Path}  Restart to apply.{gpuNote}"
+                        ? $"PP-DocLayoutV4 model: {found.Path}{gpuNote}"
                         : $"PP-DocLayoutV4 model not found ({int8.FileName}). Press Download to install it (~{int8.ApproxSizeMb} MB); until then the app falls back to PP-DocLayoutV3 or Heron.{gpuNote}";
                     break;
                 }
@@ -520,7 +546,7 @@ public partial class SettingsWindow : Window
                     var v3 = LayoutModelRegistry.PPDocLayoutV3;
                     var path = LayoutModelLocator.FindModelPath(v3);
                     BuiltinAnalyzerStatus.Text = path != null
-                        ? $"PP-DocLayoutV3 model: {path}  Restart to apply. PP-DocLayoutV4 supersedes it: faster, with better reading order."
+                        ? $"PP-DocLayoutV3 model: {path}  PP-DocLayoutV4 supersedes it: faster, with better reading order."
                         : $"PP-DocLayoutV3 model not found ({v3.FileName}). Press Download to install it (~{v3.ApproxSizeMb} MB).";
                     break;
                 }
@@ -591,13 +617,7 @@ public partial class SettingsWindow : Window
     /// silently doing nothing when checked. Also disabled while OCR GPU acceleration is on — the
     /// two are mutually exclusive, see <see cref="OcrPreferences.Accelerator"/>'s doc comment.
     /// </summary>
-    /// <summary>File names of the layout models being downloaded right now, by either Download button.
-    /// Layout Model's Download can fetch the GPU file too, and Performance's (or turning GPU on) fetches
-    /// the same file, and both write <c>&lt;file&gt;.tmp</c> exclusively — so each file is fetched by at
-    /// most one download at a time.</summary>
-    private readonly HashSet<string> _downloadingFiles = [];
-
-    private bool IsDownloading(LayoutModelDescriptor desc) => _downloadingFiles.Contains(desc.FileName);
+    private static bool IsDownloading(LayoutModelDescriptor desc) => LayoutModelDownloader.IsDownloading(desc);
 
     /// <summary>The GPU file Layout Model's Download should fetch alongside the CPU model: only when
     /// GPU acceleration is on for a built-in model whose GPU file is separate and a device is present
@@ -648,8 +668,7 @@ public partial class SettingsWindow : Window
                 ? $"{gpuDesc.DisplayName} is downloading with the Layout Model download…"
                 : $"{gpuDesc.DisplayName} not installed (~{gpuDesc.ApproxSizeMb} MB). Press Download GPU model to install it.";
 
-        var restartNote = GpuAccelerationCheck.IsChecked == true ? "  Restart to apply." : "";
-        GpuAccelerationStatus.Text = $"{deviceLine}\n{modelLine}{restartNote}";
+        GpuAccelerationStatus.Text = $"{deviceLine}\n{modelLine}";
     }
 
     private void OnGpuAccelerationChanged(object? sender, RoutedEventArgs e)
@@ -724,14 +743,11 @@ public partial class SettingsWindow : Window
         try
         {
             var progress = new Progress<double>(p => GpuDownloadProgress.Value = p);
-            _downloadingFiles.Add(desc.FileName);
-            LayoutModelDownloader.DownloadResult result;
-            try { result = await LayoutModelDownloader.DownloadAsync(desc, progress, cts.Token); }
-            finally { _downloadingFiles.Remove(desc.FileName); }
+            var result = await LayoutModelDownloader.DownloadAsync(desc, progress, cts.Token);
 
             GpuAccelerationStatus.Text = result switch
             {
-                { Ok: true } => $"Installed {desc.DisplayName} → {result.Path}  Restart to apply.",
+                { Ok: true } => $"Installed {desc.DisplayName} → {result.Path}",
                 { Error: "Cancelled." } => "Download cancelled.",
                 _ => $"Download failed: {result.Error}",
             };
@@ -825,11 +841,7 @@ public partial class SettingsWindow : Window
                     : $"Downloading {file.DisplayName} (~{file.ApproxSizeMb} MB, {installed.Count + 1} of {files.Count})…";
                 double before = doneMb, weight = Math.Max(1, file.ApproxSizeMb);
                 var progress = new Progress<double>(p => DownloadProgress.Value = (before + p * weight) / totalMb);
-                _downloadingFiles.Add(file.FileName);
-                UpdateGpuAccelerationStatus(); // disables Performance's button while its file is in flight
-                LayoutModelDownloader.DownloadResult result;
-                try { result = await LayoutModelDownloader.DownloadAsync(file, progress, cts.Token); }
-                finally { _downloadingFiles.Remove(file.FileName); }
+                var result = await LayoutModelDownloader.DownloadAsync(file, progress, cts.Token);
                 if (!result.Ok)
                 {
                     failure = result.Error == "Cancelled." ? "Download cancelled." : $"Download of {file.DisplayName} failed: {result.Error}";
@@ -840,7 +852,7 @@ public partial class SettingsWindow : Window
             }
 
             BuiltinAnalyzerStatus.Text = failure is null
-                ? $"Installed {string.Join(" and ", installed)}.  Restart to apply."
+                ? $"Installed {string.Join(" and ", installed)}."
                 : installed.Count > 0 ? $"Installed {string.Join(" and ", installed)}. {failure}" : failure;
         }
         catch (Exception ex)
@@ -883,6 +895,7 @@ public partial class SettingsWindow : Window
         _ocrDownloadCts?.Cancel();
         _ocrDownloadCts?.Dispose();
         _ocrDownloadCts = null;
+        LayoutModelDownloader.DownloadsChanged -= OnDownloadsChanged;
         base.OnClosed(e);
     }
 
@@ -1332,8 +1345,7 @@ public partial class SettingsWindow : Window
         var deviceLine = WebGpuAccelerator.IsAvailable
             ? $"GPU device detected: {WebGpuAccelerator.DeviceDescription}."
             : "No compatible GPU device detected — will fall back to CPU.";
-        var restartNote = OcrGpuAccelerationCheck.IsChecked == true ? "  Restart to apply." : "";
-        OcrGpuAccelerationStatus.Text = $"{deviceLine}{restartNote}";
+        OcrGpuAccelerationStatus.Text = deviceLine;
     }
 
     // --- GPU acceleration presets (issue #232) ---
@@ -1578,6 +1590,7 @@ public partial class SettingsWindow : Window
         // (see MainWindowViewModel's matching startup check + toast for the full rationale).
         // Evaluated against the ACTIVE state, per design — not the pending selection. ---
         ModelsOcrAdvisoryPanel.IsVisible = MainWindowViewModel.IsOcrGpuWastedOnTinyPack(vm.ActiveOcrAccelerator, vm.ActiveOcrModelSetId);
+        UpdateRestartBar();
     }
 
     /// <summary>The Models tab's not-downloaded notice: opens the page whose Download button fetches the file.</summary>
@@ -1587,7 +1600,7 @@ public partial class SettingsWindow : Window
     }
 
     /// <summary>One-click fix for the FP32-V3-on-CPU advisory above — mirrors
-    /// <see cref="MainWindowViewModel.SwitchLayoutModel"/>'s live-toast equivalent, but from
+    /// <see cref="MainWindowViewModel.ShowLayoutModelCard"/>'s equivalent, but from
     /// inside Settings: switches the built-in layout model to PP-DocLayoutV4 (or, from the second
     /// button, Docling Heron) and refreshes every affected control. Takes effect next launch, same
     /// convention as every other layout-model setting.</summary>
@@ -1790,6 +1803,7 @@ public partial class SettingsWindow : Window
             _customModel.ModelPath = path;
             _customModel.Save();
             UpdateCustomModelStatus();
+            UpdateRestartBar();
         }
         catch (Exception ex)
         {
@@ -1807,6 +1821,7 @@ public partial class SettingsWindow : Window
             _customModel.MappingPath = path;
             _customModel.Save();
             UpdateCustomModelStatus();
+            UpdateRestartBar();
         }
         catch (Exception ex)
         {
@@ -1858,7 +1873,7 @@ public partial class SettingsWindow : Window
             return;
         }
 
-        CustomModelStatus.Text = $"OK — {caps!.Classes.Count} classes, input size {caps.InputSize}px. Restart RailReader2 to apply.";
+        CustomModelStatus.Text = $"OK — {caps!.Classes.Count} classes, input size {caps.InputSize}px.";
     }
 
     // --- VLM ---

@@ -410,7 +410,7 @@ public sealed partial class MainWindowViewModel
         if (_linkPrefs.LinkClick == LinkClickAction.CtrlClick)
             ShowStatusToast($"{target} \u2014 Ctrl+click to follow");
         else
-            ShowStatusToast($"{target} \u2014 following links is off", "Settings", () => OpenSettingsTab("Reading"));
+            ShowStatusToast($"{target} \u2014 following links is off", "change", ShowLinkCard);
     }
 
     // --- Auto-scroll ---

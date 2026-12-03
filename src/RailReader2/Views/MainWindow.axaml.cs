@@ -426,6 +426,10 @@ public partial class MainWindow : Window
                     else SyncPortalView(vm); // rebuild the portal viewport on the now-active model (or tear down)
                     UpdateRailToolBarVisibility();
                     break;
+                case nameof(MainWindowViewModel.ActiveTaskCard):
+                    TaskCardHost.Show(vm.ActiveTaskCard, vm);
+                    if (vm.ActiveTaskCard is null) Focus(); // give the keyboard back to the window
+                    break;
                 case nameof(MainWindowViewModel.ShowOutline):
                     UpdateSidebarColumnWidth(vm.ShowOutline);
                     break;
@@ -574,6 +578,18 @@ public partial class MainWindow : Window
     /// here so a focused detached pane gets the same shortcuts (input routes through FocusedViewport).</summary>
     internal bool TryHandleKey(MainWindowViewModel vm, KeyEventArgs e)
     {
+        // A task card is modal: Escape closes it (cancelling a download); every other key goes to the
+        // card's own controls, never to the app's shortcuts behind it.
+        if (vm.ActiveTaskCard is not null)
+        {
+            if (e.Key == Key.Escape)
+            {
+                vm.CloseTaskCard();
+                e.Handled = true;
+            }
+            return true;
+        }
+
         // During Scan All, only Escape is allowed (to cancel the scan); all other keys are swallowed.
         if (vm.IsScanAllActive)
         {

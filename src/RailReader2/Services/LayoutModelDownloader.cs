@@ -70,7 +70,44 @@ public static class LayoutModelDownloader
     // fires when no bytes arrive for this long, not when the whole download is merely slow.
     private static readonly TimeSpan StallTimeout = TimeSpan.FromSeconds(30);
 
+    private static readonly HashSet<string> s_inFlight = [];
+
+    /// <summary>Whether <paramref name="desc"/>'s file is being downloaded right now, from anywhere in
+    /// the app (Settings' two Download buttons, a task card). Each file is fetched by one download at
+    /// a time: they all write <c>&lt;file&gt;.tmp</c> exclusively.</summary>
+    public static bool IsDownloading(LayoutModelDescriptor desc)
+    {
+        lock (s_inFlight) return s_inFlight.Contains(desc.FileName);
+    }
+
+    /// <summary>Raised (on the thread that started or finished the download) when a file starts or
+    /// stops downloading, so views can enable or disable their buttons.</summary>
+    public static event Action? DownloadsChanged;
+
+    /// <summary>Downloads <paramref name="desc"/>, or fails at once with "Already downloading." when
+    /// another download of the same file is running.</summary>
     public static async Task<DownloadResult> DownloadAsync(
+        LayoutModelDescriptor desc, IProgress<double>? progress, CancellationToken ct)
+    {
+        lock (s_inFlight)
+        {
+            if (!s_inFlight.Add(desc.FileName)) return new(false, null, AlreadyDownloading);
+        }
+        DownloadsChanged?.Invoke();
+        try
+        {
+            return await DownloadCoreAsync(desc, progress, ct);
+        }
+        finally
+        {
+            lock (s_inFlight) s_inFlight.Remove(desc.FileName);
+            DownloadsChanged?.Invoke();
+        }
+    }
+
+    public const string AlreadyDownloading = "Already downloading.";
+
+    private static async Task<DownloadResult> DownloadCoreAsync(
         LayoutModelDescriptor desc, IProgress<double>? progress, CancellationToken ct)
     {
         var dir = Path.Combine(AppConfig.ConfigDir, "models");

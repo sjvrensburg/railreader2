@@ -141,5 +141,8 @@
             </StackPanel>
         </Border>
     </Border>
+
+    <!-- A toast action's task card (MainWindowViewModel.TaskCards.cs): over everything, modal. -->
+    <v:TaskCardView Name="TaskCardHost" IsVisible="False" />
     </Panel>
 </Window>

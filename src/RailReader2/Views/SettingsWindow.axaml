@@ -53,6 +53,20 @@
     </Window.Styles>
 
     <DockPanel>
+        <!-- Shown while a setting that applies at startup differs from what is running
+             (MainWindowViewModel.RestartPendingReasons): one place to restart from, whatever page
+             the change was made on. -->
+        <Border DockPanel.Dock="Bottom" Name="RestartBar" IsVisible="False" Padding="16,8"
+                Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}"
+                BorderBrush="{DynamicResource SystemControlForegroundBaseMediumLowBrush}"
+                BorderThickness="0,1,0,0">
+            <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Grid.Column="0" Name="RestartBarText" TextWrapping="Wrap" VerticalAlignment="Center" />
+                <Button Grid.Column="1" Content="Restart now" Classes="accent" Margin="12,0,0,0"
+                        VerticalAlignment="Center" Click="OnRestartNow"
+                        AutomationProperties.Name="Restart RailReader2 now" />
+            </Grid>
+        </Border>
         <Border DockPanel.Dock="Bottom" Padding="16,8"
                 BorderBrush="{DynamicResource SystemControlForegroundBaseMediumLowBrush}"
                 BorderThickness="0,1,0,0">
