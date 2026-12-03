@@ -158,51 +158,30 @@ internal static class Shared
     }
 
     /// <summary>
-    /// Creates the layout analyzer chosen by the user's config (PP-DocLayoutV3
-    /// by default, Heron or PP-DocLayout-S if selected and present), if the
-    /// corresponding ONNX model is available. Returns null and prints a warning
-    /// otherwise.
+    /// Creates the layout analyzer chosen by the user's config (Heron by default; PP-DocLayoutV4,
+    /// PP-DocLayout-S or PP-DocLayoutV3 if selected). If the chosen model is not on disk, falls back
+    /// with a warning to the closest one that is (<see cref="LayoutModelChoice.FallbackOrder"/>).
+    /// Returns null and prints a warning if no model is found at all.
     /// </summary>
     internal static ILayoutAnalyzer? CreateAnalyzer(bool requested, LayoutModelChoice.Builtin? choiceOverride = null)
     {
         if (!requested) return null;
 
         var choice = choiceOverride ?? LayoutModelChoice.LoadChoice();
-
-        if (choice == LayoutModelChoice.Builtin.Heron)
+        foreach (var candidate in LayoutModelChoice.FallbackOrder(choice))
         {
-            var heronPath = LayoutModelChoice.FindHeronModelPath();
-            if (heronPath != null)
+            if (LayoutModelChoice.Locate(candidate) is not { } found) continue;
+            if (candidate != choice)
             {
-                return LayoutAnalyzerFactory.Create(LayoutModelRegistry.HeronInt8, heronPath);
+                Console.Error.WriteLine($"Warning: {LayoutModelChoice.DisplayName(choice)} model not found — falling back to {LayoutModelChoice.DisplayName(candidate)}.");
+                Console.Error.WriteLine("  Download it in the app (Settings ▸ Layout Model) or with ./scripts/download-model.sh.");
             }
-            Console.Error.WriteLine($"Warning: Docling Heron model not found ({LayoutModelChoice.HeronFileName}).");
-            Console.Error.WriteLine("  See docs/heron-layout-model.md for download instructions.");
-            Console.Error.WriteLine("  Falling back to PP-DocLayoutV3.");
-            // fall through to PP
-        }
-        else if (choice == LayoutModelChoice.Builtin.PpDocLayoutS)
-        {
-            var ppsPath = LayoutModelChoice.FindPpsModelPath();
-            if (ppsPath != null)
-            {
-                return LayoutAnalyzerFactory.Create(LayoutModelRegistry.PPDocLayoutS, ppsPath);
-            }
-            Console.Error.WriteLine($"Warning: PP-DocLayout-S model not found ({LayoutModelChoice.PpsFileName}).");
-            Console.Error.WriteLine("  See docs/pp-doclayout-s.md for download instructions.");
-            Console.Error.WriteLine("  Falling back to PP-DocLayoutV3.");
-            // fall through to PP
+            return LayoutAnalyzerFactory.Create(found.Descriptor, found.Path);
         }
 
-        var v3Desc = LayoutModelRegistry.PPDocLayoutV3;
-        var modelPath = LayoutModelLocator.FindModelPath(v3Desc);
-        if (modelPath == null)
-        {
-            Console.Error.WriteLine("Warning: ONNX model not found. Skipping layout analysis.");
-            Console.Error.WriteLine("  Download the model with: ./scripts/download-model.sh");
-            return null;
-        }
-        return LayoutAnalyzerFactory.Create(v3Desc, modelPath);
+        Console.Error.WriteLine("Warning: no layout model found. Skipping layout analysis.");
+        Console.Error.WriteLine("  Download one with: ./scripts/download-model.sh");
+        return null;
     }
 }
 

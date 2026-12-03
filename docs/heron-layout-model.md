@@ -189,6 +189,10 @@ After restart, open any PDF. There are a few quick checks:
 
 ## Switch to PP-DocLayoutV3
 
+> PP-DocLayoutV4 supersedes V3: better reading order, faster, more robust on
+> scans. If you want model-supplied reading order, see the
+> [PP-DocLayoutV4 guide](pp-doclayoutv4.md) instead.
+
 Set the dropdown in **Settings → Layout Model** (advanced view) to
 *PP-DocLayoutV3 (bundled)*, or edit `custom_layout_model.json`
 and set `"builtin_analyzer": "PpDocLayoutV3"`. Restart.

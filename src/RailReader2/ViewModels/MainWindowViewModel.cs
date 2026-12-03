@@ -181,16 +181,27 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         ShowSettings = true;
     }
 
-    /// <summary>One-click fix for the FP32-PP-DocLayoutV3-on-CPU advisory (issue #232): switches
-    /// the built-in layout model to Docling Heron (INT8), a materially faster CPU experience.
-    /// Takes effect next launch, same "restart to apply" convention as every other layout-model
-    /// setting — doesn't touch the live worker.</summary>
-    private void SwitchToHeronLayoutModel()
+    /// <summary>One-click fix for the PP-DocLayoutV3 advisories (issue #232, and the V4 migration
+    /// prompt): switches the built-in layout model. Takes effect next launch, same "restart to apply"
+    /// convention as every other layout-model setting — doesn't touch the live worker. When the
+    /// target's file isn't on disk yet, opens Settings ▸ Layout Model, where its Download button is.</summary>
+    internal void SwitchLayoutModel(BuiltinAnalyzer target)
     {
         var customModel = CustomLayoutModelConfig.Load();
-        customModel.BuiltinAnalyzer = BuiltinAnalyzer.Heron;
+        customModel.BuiltinAnalyzer = target;
+        if (!CustomLayoutModelLoader.CanConfigShapeUseGpu(customModel))
+            customModel.Accelerator = AcceleratorPreference.Cpu;
         customModel.Save();
-        ShowStatusToast("Switched to Docling Heron (INT8) — restart to apply.");
+        var name = CustomLayoutModelLoader.DisplayNameOf(target);
+        if (CustomLayoutModelLoader.LocateCpuModel(target) is null)
+        {
+            ShowStatusToast($"Switched to {name} — download it in Settings, then restart.");
+            OpenSettingsTab("Layout Model");
+        }
+        else
+        {
+            ShowStatusToast($"Switched to {name} — restart to apply.");
+        }
     }
     [ObservableProperty] private bool _showGoToPage;
     [ObservableProperty] private string? _cleanupMessage;
@@ -656,20 +667,34 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         }
         else if (layoutSuboptimal)
         {
-            // Warn + one-click fix rather than silently overriding an explicit model choice.
-            if (HeronModelLocator.FindModelPath() != null)
+            // Warn + one-click fix rather than silently overriding an explicit model choice. V4 first
+            // (it keeps model reading order, the reason to have chosen V3), Heron second.
+            _logger.Warn("[Advisory] Running FP32 PP-DocLayoutV3 on CPU — PP-DocLayoutV4 (INT8) or Docling Heron (INT8) would be faster here.");
+            ShowStatusToast(
+                "Layout is running the heavier FP32 PP-DocLayoutV3 on CPU — PP-DocLayoutV4 keeps model reading order, orders text better and is about twice as fast —",
+                [
+                    new ToastButton("switch to V4", () => SwitchLayoutModel(BuiltinAnalyzer.PpDocLayoutV4)),
+                    new ToastButton("switch to Heron", () => SwitchLayoutModel(BuiltinAnalyzer.Heron)),
+                ],
+                ModelChoiceToastDurationMs);
+        }
+        else if (ActiveLayoutArchitecture == LayoutModelArchitecture.PPDocLayoutV3)
+        {
+            // V3 on the GPU is not slow, so no per-session advisory — but V4 supersedes it, so offer
+            // the switch once, ever (it needs a download and changes rail stops slightly).
+            var customModel = CustomLayoutModelConfig.Load();
+            if (!customModel.V4MigrationOffered)
             {
-                _logger.Warn("[Advisory] Running FP32 PP-DocLayoutV3 on CPU — Docling Heron (INT8, already installed) would be faster here.");
+                customModel.V4MigrationOffered = true;
+                customModel.Save();
+                _logger.Info("[Advisory] PP-DocLayoutV3 is active — offering PP-DocLayoutV4 once.");
                 ShowStatusToast(
-                    "Layout is running the heavier FP32 model on CPU — Docling Heron (INT8) is installed and faster here —",
-                    "switch to Heron", SwitchToHeronLayoutModel);
-            }
-            else
-            {
-                _logger.Warn("[Advisory] Running FP32 PP-DocLayoutV3 on CPU — Docling Heron (INT8) would be faster here but isn't downloaded.");
-                ShowStatusToast(
-                    "Layout is running the heavier FP32 model on CPU — Docling Heron (INT8) would be faster here —",
-                    "review layout settings", () => OpenSettingsTab("Layout Model"));
+                    "PP-DocLayoutV4 supersedes PP-DocLayoutV3: better reading order, faster on CPU and GPU —",
+                    [
+                        new ToastButton("switch to V4", () => SwitchLayoutModel(BuiltinAnalyzer.PpDocLayoutV4)),
+                        new ToastButton("keep V3", () => { }),
+                    ],
+                    ModelChoiceToastDurationMs);
             }
         }
         else if (ocrGpuWastedOnTiny)
@@ -1337,6 +1362,10 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     // (the previous 1.5s clipped messages mid-read); the timer is reset on each new toast, so rapid
     // toggles still just show the latest.
     private const int ToastDurationMs = 4000;
+
+    /// <summary>The layout-model advisories ask the reader to choose between models; give them time
+    /// to read the reasons.</summary>
+    private const int ModelChoiceToastDurationMs = 15000;
 
     public void ShowStatusToast(string message) => ShowStatusToast(message, null, null);
 

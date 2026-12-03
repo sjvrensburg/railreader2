@@ -44,10 +44,11 @@ public static class ReferencesCommand
                 "heron" => LayoutModelChoice.Builtin.Heron,
                 "ppdoclayout" or "ppdoclayoutv3" => LayoutModelChoice.Builtin.PpDocLayoutV3,
                 "pps" or "ppdoclayout-s" => LayoutModelChoice.Builtin.PpDocLayoutS,
+                "v4" or "ppdoclayoutv4" => LayoutModelChoice.Builtin.PpDocLayoutV4,
                 _ => null,
             };
             if (choice is null)
-                return Program.Fail($"Invalid --layout: {layout} (expected: heron, ppdoclayout, pps)");
+                return Program.Fail($"Invalid --layout: {layout} (expected: heron, v4, ppdoclayout, pps)");
         }
 
         GroundTruth? truth = null;
@@ -139,7 +140,7 @@ public static class ReferencesCommand
         Console.WriteLine();
         Console.WriteLine("Options:");
         Console.WriteLine("  --pages <range>          Pages to analyse (default: all)");
-        Console.WriteLine("  --layout <model>         heron | ppdoclayout | pps (default: your configured model)");
+        Console.WriteLine("  --layout <model>         heron | v4 | ppdoclayout | pps (default: your configured model)");
         Console.WriteLine("  --ground-truth <path>    Labels JSON; adds precision/recall/F1, failures and baselines");
         Console.WriteLine("  --min-precision <0-1>    Exit with code 2 if overall precision is lower (needs --ground-truth)");
         Console.WriteLine("  --output <path>          Output JSON file path (default: stdout)");

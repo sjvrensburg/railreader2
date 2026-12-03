@@ -458,19 +458,20 @@ public partial class SettingsWindow : Window
     }
 
     /// <summary>
-    /// Populates the analyzer dropdown. The Heron and PP-DocLayout-S options
-    /// are shown either way, but if the corresponding .onnx isn't found on any
-    /// probe path we surface that in the status line below the combo. The
-    /// loader falls back to PP-DocLayoutV3 with a warning rather than refusing
-    /// to start.
+    /// Populates the analyzer dropdown. Every option is shown either way, but if
+    /// the corresponding .onnx isn't found on any probe path we surface that in
+    /// the status line below the combo. The loader falls back to the closest
+    /// model that is on disk (<see cref="CustomLayoutModelLoader.FallbackOrder"/>)
+    /// with a warning rather than refusing to start.
     /// </summary>
     private void PopulateBuiltinAnalyzerCombo()
     {
         var items = new List<BuiltinAnalyzerItem>
         {
-            new(BuiltinAnalyzer.PpDocLayoutV3, "PP-DocLayoutV3 (bundled)"),
-            new(BuiltinAnalyzer.PpDocLayoutS,  "PP-DocLayout-S (lightweight)"),
             new(BuiltinAnalyzer.Heron,         "Docling Heron (default)"),
+            new(BuiltinAnalyzer.PpDocLayoutV4, "PP-DocLayoutV4 (model reading order)"),
+            new(BuiltinAnalyzer.PpDocLayoutS,  "PP-DocLayout-S (lightweight)"),
+            new(BuiltinAnalyzer.PpDocLayoutV3, "PP-DocLayoutV3 (legacy)"),
         };
         BuiltinAnalyzerCombo.ItemsSource = items;
         BuiltinAnalyzerCombo.DisplayMemberBinding = new Avalonia.Data.Binding(nameof(BuiltinAnalyzerItem.Label));
@@ -488,7 +489,7 @@ public partial class SettingsWindow : Window
                     var heron = HeronModelLocator.FindModelPath();
                     BuiltinAnalyzerStatus.Text = heron != null
                         ? $"Heron model: {heron}  Restart to apply."
-                        : $"Heron model not found ({HeronModelLocator.FileName}). See docs/heron-layout-model.md to download it; the app will fall back to PP-DocLayoutV3 until then.";
+                        : $"Heron model not found ({HeronModelLocator.FileName}). Press Download to install it; until then the app falls back to another installed model.";
                     break;
                 }
             case BuiltinAnalyzer.PpDocLayoutS:
@@ -499,12 +500,21 @@ public partial class SettingsWindow : Window
                         : $"PP-DocLayout-S model not found ({PPDocLayoutSModelLocator.FileName}). Press Download to install it.";
                     break;
                 }
+            case BuiltinAnalyzer.PpDocLayoutV4:
+                {
+                    var v4 = PPDocLayoutV4ModelLocator.Find();
+                    var int8 = LayoutModelRegistry.PPDocLayoutV4Int8;
+                    BuiltinAnalyzerStatus.Text = v4 is { } found
+                        ? $"PP-DocLayoutV4 model: {found.Path}  Restart to apply."
+                        : $"PP-DocLayoutV4 model not found ({int8.FileName}). Press Download to install it (~{int8.ApproxSizeMb} MB); until then the app falls back to PP-DocLayoutV3 or Heron.";
+                    break;
+                }
             default:
                 {
                     var v3 = LayoutModelRegistry.PPDocLayoutV3;
                     var path = LayoutModelLocator.FindModelPath(v3);
                     BuiltinAnalyzerStatus.Text = path != null
-                        ? $"PP-DocLayoutV3 model: {path}  Restart to apply."
+                        ? $"PP-DocLayoutV3 model: {path}  Restart to apply. PP-DocLayoutV4 supersedes it: faster, with better reading order."
                         : $"PP-DocLayoutV3 model not found ({v3.FileName}). Press Download to install it (~{v3.ApproxSizeMb} MB).";
                     break;
                 }
@@ -1392,24 +1402,24 @@ public partial class SettingsWindow : Window
                 : "";
         }
 
-        // --- Advisory: FP32 PP-DocLayoutV3 on CPU, when Heron (INT8) would be materially faster
+        // --- Advisory: FP32 PP-DocLayoutV3 on CPU, when PP-DocLayoutV4 or Heron (both INT8) would be materially faster
         // there (see MainWindowViewModel's matching startup check + toast). Evaluated against the
         // ACTIVE state, per design — not the pending selection. ---
         bool showAdvisory = MainWindowViewModel.IsLayoutFp32V3OnCpu(vm.ActiveLayoutArchitecture, vm.ActiveLayoutAccelerator);
         ModelsAdvisoryPanel.IsVisible = showAdvisory;
         if (showAdvisory)
         {
+            // V4 first: it keeps model-supplied reading order, the reason to have picked V3; Heron
+            // (bundled, fastest on CPU) second.
+            bool v4Installed = PPDocLayoutV4ModelLocator.Find() != null;
             bool heronInstalled = HeronModelLocator.FindModelPath() != null;
-            if (heronInstalled)
-            {
-                ModelsAdvisoryText.Text = "Layout is running the heavier FP32 PP-DocLayoutV3 model on CPU. Docling Heron (INT8, already installed) is quantized for CPU and will be noticeably faster.";
-                ModelsAdvisoryFixButton.Content = "Switch to Heron (INT8)";
-            }
-            else
-            {
-                ModelsAdvisoryText.Text = "Layout is running the heavier FP32 PP-DocLayoutV3 model on CPU. Docling Heron (INT8) would be faster here, but isn't downloaded yet.";
-                ModelsAdvisoryFixButton.Content = "Switch to Heron & open download";
-            }
+            ModelsAdvisoryText.Text = "Layout is running the heavier FP32 PP-DocLayoutV3 model on CPU. PP-DocLayoutV4 (INT8"
+                + (v4Installed ? ", already installed" : ", ~62 MB download")
+                + ") keeps model reading order, orders text better and runs in about half V3's time; Docling Heron (INT8"
+                + (heronInstalled ? ", installed" : "")
+                + ") is faster still but orders blocks geometrically.";
+            ModelsAdvisoryFixButton.Content = v4Installed ? "Switch to PP-DocLayoutV4" : "Switch to PP-DocLayoutV4 & open download";
+            ModelsAdvisoryAltButton.Content = heronInstalled ? "Switch to Heron (INT8)" : "Switch to Heron & open download";
         }
 
         // --- Advisory: OCR GPU acceleration on with the Tiny pack, which measured no GPU speedup
@@ -1419,22 +1429,28 @@ public partial class SettingsWindow : Window
     }
 
     /// <summary>One-click fix for the FP32-V3-on-CPU advisory above — mirrors
-    /// <see cref="MainWindowViewModel.SwitchToHeronLayoutModel"/>'s live-toast equivalent, but from
-    /// inside Settings: switches the built-in layout model to Docling Heron (INT8) and refreshes
-    /// every affected control. Takes effect next launch, same convention as every other layout-model
-    /// setting.</summary>
+    /// <see cref="MainWindowViewModel.SwitchLayoutModel"/>'s live-toast equivalent, but from
+    /// inside Settings: switches the built-in layout model to PP-DocLayoutV4 (or, from the second
+    /// button, Docling Heron) and refreshes every affected control. Takes effect next launch, same
+    /// convention as every other layout-model setting.</summary>
     private void OnFixLayoutModelAdvisory(object? sender, RoutedEventArgs e)
+        => SwitchBuiltinFromAdvisory(BuiltinAnalyzer.PpDocLayoutV4, PPDocLayoutV4ModelLocator.Find() != null);
+
+    /// <summary>The advisory's second option: Docling Heron (INT8).</summary>
+    private void OnAltFixLayoutModelAdvisory(object? sender, RoutedEventArgs e)
+        => SwitchBuiltinFromAdvisory(BuiltinAnalyzer.Heron, HeronModelLocator.FindModelPath() != null);
+
+    private void SwitchBuiltinFromAdvisory(BuiltinAnalyzer target, bool installed)
     {
-        // Switching the preference alone only fixes anything if Heron's file is actually on disk —
-        // otherwise CustomLayoutModelLoader's existing fallback just lands back on V3 next launch
-        // (logged, not an error) and this same advisory would fire again having "fixed" nothing.
-        // When it isn't installed, apply the switch anyway (so it's ready the moment the download
-        // finishes) but land the user on Layout Model, where the file-missing status line and the
+        // Switching the preference alone only fixes anything if the target's file is actually on
+        // disk — otherwise CustomLayoutModelLoader's fallback lands on another model next launch
+        // (logged, not an error) and this advisory may fire again having "fixed" nothing. When it
+        // isn't installed, apply the switch anyway (so it's ready the moment the download finishes)
+        // but land the user on Layout Model, where the file-missing status line and the
         // already-built Download button are waiting — reusing that download/progress machinery
         // rather than duplicating it in this small panel.
-        bool heronInstalled = HeronModelLocator.FindModelPath() != null;
-
-        _customModel.BuiltinAnalyzer = BuiltinAnalyzer.Heron;
+        _customModel.BuiltinAnalyzer = target;
+        ClearStaleGpuAcceleratorIfIncompatible();
         _customModel.Save();
 
         bool wasLoading = _loading;
@@ -1446,7 +1462,7 @@ public partial class SettingsWindow : Window
         UpdateGpuAccelerationStatus();
         UpdateModelsOverview();
 
-        if (!heronInstalled) SelectTab("Layout Model");
+        if (!installed) SelectTab("Layout Model");
     }
 
     /// <summary>

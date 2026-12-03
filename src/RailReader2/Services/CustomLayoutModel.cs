@@ -11,17 +11,26 @@ namespace RailReader2.Services;
 /// path is selected separately via <see cref="CustomLayoutModelConfig.Enabled"/>
 /// and takes precedence when active. Serialised as a string in
 /// <c>custom_layout_model.json</c> so the user-facing docs can reference
-/// readable names (<c>"PpDocLayoutV3"</c> / <c>"PpDocLayoutS"</c> / <c>"Heron"</c>).
+/// readable names (<c>"PpDocLayoutV3"</c> / <c>"PpDocLayoutS"</c> / <c>"Heron"</c> /
+/// <c>"PpDocLayoutV4"</c>). The CLI reads the same file through its own mirror enum
+/// (<c>RailReader.Cli.Commands.LayoutModelChoice.Builtin</c>): add every member there too, or
+/// the CLI silently treats the choice as Heron.
 /// </summary>
 [JsonConverter(typeof(JsonStringEnumConverter<BuiltinAnalyzer>))]
 public enum BuiltinAnalyzer
 {
-    /// <summary>Bundled with all release packages as a fallback.</summary>
+    /// <summary>PP-DocLayoutV3 (FP32, ~125 MB, model-supplied reading order). Legacy: superseded by
+    /// <see cref="PpDocLayoutV4"/>, kept selectable while V4 gains field use. Not bundled — release
+    /// packages ship only Heron INT8 — so it must be downloaded.</summary>
     PpDocLayoutV3 = 0,
     /// <summary>Docling Heron INT8 (RT-DETRv2). Default model — see docs/heron-layout-model.md.</summary>
     Heron = 1,
     /// <summary>PP-DocLayout-S (PicoDet/GFL, ~4.7 MB). Lightweight detector intended for low-resource targets. Must be downloaded separately — see docs/pp-doclayout-s.md.</summary>
     PpDocLayoutS = 2,
+    /// <summary>PP-DocLayoutV4 (INT8 ~62 MB on CPU; FP32 ~136 MB for GPU). Model-supplied reading
+    /// order and rotated block outlines; the recommended choice for model reading order. Must be
+    /// downloaded — see docs/pp-doclayoutv4.md.</summary>
+    PpDocLayoutV4 = 3,
 }
 
 /// <summary>
@@ -43,8 +52,8 @@ public sealed class CustomLayoutModelConfig
     /// <summary>Which shipped analyzer to use when the custom model is disabled or unavailable.</summary>
     public BuiltinAnalyzer BuiltinAnalyzer { get; set; } = BuiltinAnalyzer.Heron;
     /// <summary>
-    /// GPU acceleration preference for the built-in analyzer (Docling Heron / PP-DocLayoutV3
-    /// only — PP-DocLayout-S and the custom-model path have no GPU/FP16 variant and always run
+    /// GPU acceleration preference for the built-in analyzer (Docling Heron / PP-DocLayoutV3 /
+    /// PP-DocLayoutV4 only — PP-DocLayout-S and the custom-model path have no GPU/FP16 variant and always run
     /// on CPU). Experimental; routed through <c>RailReader.Core.Analysis.WebGpu</c>'s native
     /// WebGPU execution provider. Takes effect on next launch — the execution provider is fixed
     /// at analyzer construction, so switching it needs a restart, same convention as the
@@ -52,6 +61,13 @@ public sealed class CustomLayoutModelConfig
     /// </summary>
     [JsonConverter(typeof(JsonStringEnumConverter<AcceleratorPreference>))]
     public AcceleratorPreference Accelerator { get; set; } = AcceleratorPreference.Cpu;
+
+    /// <summary>
+    /// Set once the one-time "PP-DocLayoutV4 replaces V3" startup prompt has been shown to a user
+    /// whose active model is PP-DocLayoutV3 on the GPU, so it is never repeated. (V3 on the CPU has
+    /// its own per-session advisory, issue #232, which also offers V4.)
+    /// </summary>
+    public bool V4MigrationOffered { get; set; }
 
     public static string Path => System.IO.Path.Combine(AppConfig.ConfigDir, "custom_layout_model.json");
 

@@ -26,6 +26,7 @@ public static class LayoutModelDownloader
         BuiltinAnalyzer.PpDocLayoutV3 => LayoutModelRegistry.PPDocLayoutV3,
         BuiltinAnalyzer.Heron => LayoutModelRegistry.HeronInt8,
         BuiltinAnalyzer.PpDocLayoutS => LayoutModelRegistry.PPDocLayoutS,
+        BuiltinAnalyzer.PpDocLayoutV4 => LayoutModelRegistry.PPDocLayoutV4Int8,
         _ => null,
     };
 
@@ -36,11 +37,13 @@ public static class LayoutModelDownloader
     /// both architectures (issue #109 — the FP16 GPU exports had a correctness bug),
     /// not the <c>*Fp16</c> descriptors, which are kept in the registry for direct/manual
     /// use only. For PP-DocLayoutV3 this is the same file <see cref="DescriptorFor"/>
-    /// already downloads for CPU — the GPU checkbox needs no separate download there.</summary>
+    /// already downloads for CPU — the GPU checkbox needs no separate download there. PP-DocLayoutV4
+    /// is like Heron: INT8 for CPU, a separate FP32 file for the GPU (there is no V4 FP16 export).</summary>
     public static LayoutModelDescriptor? GpuDescriptorFor(BuiltinAnalyzer choice) => choice switch
     {
         BuiltinAnalyzer.PpDocLayoutV3 => LayoutModelRegistry.PPDocLayoutV3,
         BuiltinAnalyzer.Heron => LayoutModelRegistry.Heron,
+        BuiltinAnalyzer.PpDocLayoutV4 => LayoutModelRegistry.PPDocLayoutV4,
         _ => null,
     };
 

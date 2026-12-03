@@ -16,9 +16,9 @@ namespace RailReader2.Services;
 ///   <item>User-supplied custom model (PP-style I/O contract) if
 ///         <see cref="CustomLayoutModelConfig.Enabled"/> and both files resolve.</item>
 ///   <item>The <see cref="BuiltinAnalyzer"/> named in the config (defaults to
-///         Heron). If Heron or PP-DocLayout-S is selected but its
-///         .onnx file is not found at any locator probe path, falls back to
-///         PP-DocLayoutV3 with a warning rather than dropping into layout-less
+///         Heron). If its .onnx file is not found at any locator probe path, falls
+///         back with a warning to the closest model that is on disk
+///         (<see cref="FallbackOrder"/>) rather than dropping into layout-less
 ///         mode.</item>
 ///   <item>Layout-less mode (analyzer not initialised) only when *no* model
 ///         file can be located.</item>
@@ -51,7 +51,7 @@ public static class CustomLayoutModelLoader
     /// claim the GPU slot.</b> It doesn't know about <see cref="ResolveModel"/>'s fallback
     /// behavior: a custom model whose files are missing/invalid falls through to
     /// <see cref="ResolveBuiltin"/>, which can still land on GPU; PP-DocLayout-S with a missing
-    /// file falls through to PP-DocLayoutV3, same story. A caller that needs the real answer —
+    /// file falls through to another built-in (see <see cref="FallbackOrder"/>), same story. A caller that needs the real answer —
     /// "would layout actually end up on GPU" — must call <see cref="ResolveModel"/> itself and
     /// read <see cref="Resolution.IsGpu"/>, the single source of truth every such decision now
     /// uses (the worker-init gate, and Settings' equivalent checks/status text). This heuristic
@@ -65,7 +65,7 @@ public static class CustomLayoutModelLoader
     public static bool CanConfigShapeUseGpu(CustomLayoutModelConfig custom)
         => custom.Accelerator == AcceleratorPreference.Gpu
            && !custom.Enabled
-           && custom.BuiltinAnalyzer is BuiltinAnalyzer.Heron or BuiltinAnalyzer.PpDocLayoutV3;
+           && custom.BuiltinAnalyzer is BuiltinAnalyzer.Heron or BuiltinAnalyzer.PpDocLayoutV3 or BuiltinAnalyzer.PpDocLayoutV4;
 
     public static Resolution ResolveModel(AppConfig appConfig, ILogger logger)
     {
@@ -105,57 +105,86 @@ public static class CustomLayoutModelLoader
         return ResolveBuiltin(custom.BuiltinAnalyzer, custom.Accelerator, logger);
     }
 
+    /// <summary>
+    /// Candidates for <paramref name="choice"/>, closest first: the chosen model, then the model that
+    /// behaves most like it, ending with what release packages bundle (Heron INT8). A missing V4
+    /// falls back to V3 before Heron because both supply model reading order and share a class
+    /// table; a missing V3 likewise prefers V4.
+    /// </summary>
+    internal static BuiltinAnalyzer[] FallbackOrder(BuiltinAnalyzer choice) => choice switch
+    {
+        BuiltinAnalyzer.Heron => [BuiltinAnalyzer.Heron, BuiltinAnalyzer.PpDocLayoutV4, BuiltinAnalyzer.PpDocLayoutV3],
+        BuiltinAnalyzer.PpDocLayoutS => [BuiltinAnalyzer.PpDocLayoutS, BuiltinAnalyzer.Heron, BuiltinAnalyzer.PpDocLayoutV4, BuiltinAnalyzer.PpDocLayoutV3],
+        BuiltinAnalyzer.PpDocLayoutV4 => [BuiltinAnalyzer.PpDocLayoutV4, BuiltinAnalyzer.PpDocLayoutV3, BuiltinAnalyzer.Heron],
+        _ => [BuiltinAnalyzer.PpDocLayoutV3, BuiltinAnalyzer.PpDocLayoutV4, BuiltinAnalyzer.Heron],
+    };
+
+    /// <summary>Architecture of a built-in choice.</summary>
+    internal static LayoutModelArchitecture ArchitectureOf(BuiltinAnalyzer choice) => choice switch
+    {
+        BuiltinAnalyzer.Heron => LayoutModelArchitecture.Heron,
+        BuiltinAnalyzer.PpDocLayoutS => LayoutModelArchitecture.PPDocLayoutS,
+        BuiltinAnalyzer.PpDocLayoutV4 => LayoutModelArchitecture.PPDocLayoutV4,
+        _ => LayoutModelArchitecture.PPDocLayoutV3,
+    };
+
+    /// <summary>The CPU model file for <paramref name="choice"/> and its descriptor, or null if not on disk.</summary>
+    internal static (string Path, LayoutModelDescriptor Descriptor)? LocateCpuModel(BuiltinAnalyzer choice)
+    {
+        switch (choice)
+        {
+            case BuiltinAnalyzer.Heron:
+                // The legacy FP32 filename is probed too and loaded with the INT8 descriptor, as before.
+                return HeronModelLocator.FindModelPath() is { } heron ? (heron, LayoutModelRegistry.HeronInt8) : null;
+            case BuiltinAnalyzer.PpDocLayoutS:
+                return PPDocLayoutSModelLocator.FindModelPath() is { } pps ? (pps, LayoutModelRegistry.PPDocLayoutS) : null;
+            case BuiltinAnalyzer.PpDocLayoutV4:
+                return PPDocLayoutV4ModelLocator.Find();
+            default:
+                var v3 = LayoutModelRegistry.PPDocLayoutV3;
+                return LayoutModelLocator.FindModelPath(v3) is { } v3Path ? (v3Path, v3) : null;
+        }
+    }
+
     private static Resolution ResolveBuiltin(BuiltinAnalyzer choice, AcceleratorPreference accelerator, ILogger logger)
     {
-        if (choice == BuiltinAnalyzer.Heron)
+        foreach (var candidate in FallbackOrder(choice))
         {
-            if (TryResolveGpu(LayoutModelArchitecture.Heron, accelerator, logger) is { } gpuHeron)
-                return gpuHeron;
-
-            var heronPath = HeronModelLocator.FindModelPath();
-            if (heronPath != null)
+            // GPU first for every candidate (TryResolveGpu returns null for PP-S, for CPU, or when the
+            // GPU model or device is missing), then the CPU file.
+            if (TryResolveGpu(ArchitectureOf(candidate), accelerator, logger) is { } gpu)
             {
-                var desc = LayoutModelRegistry.HeronInt8;
-                return new Resolution(heronPath,
+                WarnIfFallback(choice, candidate, logger);
+                return gpu;
+            }
+            if (LocateCpuModel(candidate) is { } found)
+            {
+                WarnIfFallback(choice, candidate, logger);
+                var (path, desc) = found;
+                return new Resolution(path,
                     LayoutAnalyzerFactory.CapabilitiesFor(desc.Architecture),
-                    () => LayoutAnalyzerFactory.Create(desc, heronPath),
+                    () => LayoutAnalyzerFactory.Create(desc, path),
                     desc.DisplayName, desc.Architecture, IsGpu: false);
             }
-            logger.Warn($"[ONNX] Docling Heron model not found ({HeronModelLocator.FileName}) — falling back to PP-DocLayoutV3. See docs/heron-layout-model.md.");
-            // fall through to PP
-        }
-        else if (choice == BuiltinAnalyzer.PpDocLayoutS)
-        {
-            // No GPU/FP16 variant exists for this architecture — always CPU.
-            var ppsPath = PPDocLayoutSModelLocator.FindModelPath();
-            if (ppsPath != null)
-            {
-                var desc = LayoutModelRegistry.PPDocLayoutS;
-                return new Resolution(ppsPath,
-                    LayoutAnalyzerFactory.CapabilitiesFor(desc.Architecture),
-                    () => LayoutAnalyzerFactory.Create(desc, ppsPath),
-                    desc.DisplayName, desc.Architecture, IsGpu: false);
-            }
-            logger.Warn($"[ONNX] PP-DocLayout-S model not found ({PPDocLayoutSModelLocator.FileName}) — falling back to PP-DocLayoutV3. See docs/pp-doclayout-s.md.");
-            // fall through to PP
         }
 
-        if (TryResolveGpu(LayoutModelArchitecture.PPDocLayoutV3, accelerator, logger) is { } gpuV3)
-            return gpuV3;
-
-        // Final fallback: PP-DocLayoutV3 (bundled)
-        var v3Desc = LayoutModelRegistry.PPDocLayoutV3;
-        var bundled = LayoutModelLocator.FindModelPath(v3Desc);
-        if (bundled == null)
-        {
-            logger.Warn("[ONNX] Bundled PP-DocLayoutV3 model not found.");
-            return new Resolution(null, null, null, null, Architecture: null, IsGpu: false);
-        }
-        return new Resolution(bundled,
-            LayoutAnalyzerFactory.CapabilitiesFor(v3Desc.Architecture),
-            () => LayoutAnalyzerFactory.Create(v3Desc, bundled),
-            v3Desc.DisplayName, v3Desc.Architecture, IsGpu: false);
+        logger.Warn("[ONNX] No layout model found on disk — layout analysis is off. Download one in Settings ▸ Layout Model.");
+        return new Resolution(null, null, null, null, Architecture: null, IsGpu: false);
     }
+
+    private static void WarnIfFallback(BuiltinAnalyzer choice, BuiltinAnalyzer used, ILogger logger)
+    {
+        if (choice != used)
+            logger.Warn($"[ONNX] {DisplayNameOf(choice)} model not found — falling back to {DisplayNameOf(used)}. Download it in Settings ▸ Layout Model.");
+    }
+
+    internal static string DisplayNameOf(BuiltinAnalyzer choice) => choice switch
+    {
+        BuiltinAnalyzer.Heron => "Docling Heron",
+        BuiltinAnalyzer.PpDocLayoutS => "PP-DocLayout-S",
+        BuiltinAnalyzer.PpDocLayoutV4 => "PP-DocLayoutV4",
+        _ => "PP-DocLayoutV3",
+    };
 
     /// <summary>
     /// Resolves <paramref name="architecture"/> against its GPU (FP16) model descriptor when the
@@ -177,12 +206,14 @@ public static class CustomLayoutModelLoader
     {
         if (accelerator != AcceleratorPreference.Gpu) return null;
 
-        // Only Heron and PP-DocLayoutV3 have a WebGPU path (PP-DocLayout-S and the custom-model
-        // path always run on CPU). Do NOT gate on descriptor Id equality: since Core 0.60.2 the
+        // Only Heron, PP-DocLayoutV3 and PP-DocLayoutV4 have a WebGPU path (PP-DocLayout-S and the
+        // custom-model path always run on CPU). V4's GPU model is its FP32 file, a separate download
+        // from the INT8 CPU model, as for Heron. Do NOT gate on descriptor Id equality: since Core 0.60.2 the
         // V3 GPU route resolves to the same FP32 descriptor/file as CPU, so an Id check would
         // silently disable GPU for the default V3 model. TryEnable inside the deferred factory
         // makes the final device decision.
-        if (architecture is not (LayoutModelArchitecture.Heron or LayoutModelArchitecture.PPDocLayoutV3))
+        if (architecture is not (LayoutModelArchitecture.Heron or LayoutModelArchitecture.PPDocLayoutV3
+                or LayoutModelArchitecture.PPDocLayoutV4))
             return null;
 
         var gpuDesc = LayoutModelRegistry.Resolve(architecture, AcceleratorPreference.Gpu);
@@ -223,10 +254,11 @@ public static class CustomLayoutModelLoader
                     }
                 }
 
-                if (cpuPath == null)
-                    throw new InvalidOperationException(
-                        $"No usable {architecture} model found (GPU construction failed and no CPU model is on disk).");
-                return LayoutAnalyzerFactory.Create(cpuDesc, cpuPath);
+                // No CPU file (e.g. only V4's FP32 GPU model was downloaded): the GPU file runs on CPU
+                // too, more slowly — WebGPU is disabled again by now.
+                return cpuPath != null
+                    ? LayoutAnalyzerFactory.Create(cpuDesc, cpuPath)
+                    : LayoutAnalyzerFactory.Create(gpuDesc, gpuPath);
             }
         }
 

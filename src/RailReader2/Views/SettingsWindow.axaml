@@ -596,7 +596,7 @@
                         <TextBlock Classes="section first" Text="Layout Model" />
                         <Separator />
                         <TextBlock Classes="hint"
-                                   Text="Docling Heron (INT8, ~66 MB) is the default model with 17 layout classes and ships with the app. PP-DocLayoutV3 (~125 MB, model-supplied reading order) and PP-DocLayout-S (lightweight) are optional — select one below and press Download to install it. Downloads are saved to your config folder, so they work even from a read-only AppImage." />
+                                   Text="Docling Heron (INT8, ~66 MB) is the default model with 17 layout classes and ships with the app. PP-DocLayoutV4 (INT8, ~62 MB) lets the model decide reading order and orders text best — but it splits screenshots of apps into their individual controls, so prefer Heron for manuals and how-to guides. PP-DocLayout-S (lightweight) and PP-DocLayoutV3 (legacy, superseded by V4) are also available. Select one below and press Download to install it. Downloads are saved to your config folder, so they work even from a read-only AppImage." />
                         <Grid ColumnDefinitions="Auto,8,*" RowDefinitions="Auto" Margin="0,4,0,0">
                             <TextBlock Grid.Column="0" Text="Model:" VerticalAlignment="Center" />
                             <ComboBox Grid.Column="2" Name="BuiltinAnalyzerCombo"
@@ -748,8 +748,12 @@
                             <TextBlock Text="Layout Advisory" FontWeight="Bold" />
                             <Separator />
                             <TextBlock Name="ModelsAdvisoryText" TextWrapping="Wrap" Opacity="0.85" />
-                            <Button Name="ModelsAdvisoryFixButton" Content="Switch to Heron (INT8)"
-                                    Click="OnFixLayoutModelAdvisory" HorizontalAlignment="Left" />
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <Button Name="ModelsAdvisoryFixButton" Content="Switch to PP-DocLayoutV4"
+                                        Click="OnFixLayoutModelAdvisory" />
+                                <Button Name="ModelsAdvisoryAltButton" Content="Switch to Heron (INT8)"
+                                        Click="OnAltFixLayoutModelAdvisory" />
+                            </StackPanel>
                         </StackPanel>
 
                         <StackPanel Name="ModelsOcrAdvisoryPanel" Spacing="6" IsVisible="False" Margin="0,16,0,0">
