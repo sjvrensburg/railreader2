@@ -147,7 +147,6 @@ public partial class App : Application
             window.Opened += (_, _) => splash.Close();
             window.Opened += (_, _) => vm.FireAndForget(vm.RunStartupUpdateCheckAsync(), nameof(vm.RunStartupUpdateCheckAsync));
             window.Opened += (_, _) => vm.StartLibraryBackfill();
-            window.Opened += (_, _) => vm.ShowStartupAdvisory();
             window.Closing += (_, _) => vm.Dispose();
             desktop.MainWindow = window;
 
@@ -164,14 +163,27 @@ public partial class App : Application
 
                 async System.Threading.Tasks.Task OpenStartupDocuments()
                 {
-                    foreach (var docPath in docPaths)
-                        await vm.OpenPath(docPath);
+                    try
+                    {
+                        foreach (var docPath in docPaths)
+                            await vm.OpenPath(docPath);
+                    }
+                    finally
+                    {
+                        // After the documents, so a toast from opening one doesn't replace it.
+                        vm.ShowStartupAdvisory();
+                    }
                     if (docPaths.Count != 1) return;
                     // A reading package brings its own position.
                     if (Services.ReadingPackage.IsPackagePath(docPaths[0])) return;
                     if (startPage is not null || startZoom is not null || startRail)
                         vm.ApplyStartupView(startPage, startZoom, startRail);
                 }
+            }
+
+            else
+            {
+                window.Opened += (_, _) => vm.ShowStartupAdvisory();
             }
 
             window.Show();

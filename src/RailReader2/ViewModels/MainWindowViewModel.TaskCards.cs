@@ -93,6 +93,18 @@ public sealed partial class MainWindowViewModel
             .Distinct(StringComparer.Ordinal)
             .OrderBy(p => p == active) // the active document last, so it ends up in front
             .ToList();
+        // An installer queued to run on exit (Inno's "install when I close") would be replaced by a
+        // plain relaunch and never run: run it with its own relaunch instead (the installer restarts
+        // the app; documents aren't passed through it). A replaced AppImage queues nothing —
+        // relaunching $APPIMAGE below already starts the new version.
+        if (_updateQueuedForExit is PreparedUpdate.DownloadedInstaller update
+            && UpdateInstaller.ExitCommand(update, relaunch: true, []) is { } installAndRelaunch)
+        {
+            _logger.Info("[Restart] Installing the queued update, then restarting.");
+            UpdateRelaunch.SetPending(installAndRelaunch);
+            _window?.Close();
+            return;
+        }
         if (AppRestart.Command(documents) is not { } command)
         {
             ShowStatusToast("RailReader2 can't restart itself here — please close and start it again.");
@@ -112,10 +124,23 @@ public sealed partial class MainWindowViewModel
     internal List<string> RestartPendingReasons()
     {
         var reasons = new List<string>();
-        var layout = CustomLayoutModelLoader.ResolveModel(AppConfig, CustomLayoutModelLoader.Quiet);
-        var layoutName = layout.DisplayName ?? NoLayoutModelName;
-        if (layoutName != ActiveLayoutModelName || layout.IsGpu != (ActiveLayoutAccelerator == AcceleratorPreference.Gpu))
-            reasons.Add("layout model");
+        CustomLayoutModelLoader.Resolution layout;
+        try
+        {
+            layout = CustomLayoutModelLoader.ResolveModel(AppConfig, CustomLayoutModelLoader.Quiet);
+        }
+        catch (Exception ex)
+        {
+            _logger.Warn($"[Settings] Layout model resolution failed: {ex.Message}");
+            layout = default;
+        }
+        // After a failed worker start nothing a resolve gives matches the active name: no comparison.
+        if (ActiveLayoutModelName != WorkerInitFailedName)
+        {
+            var layoutName = layout.DisplayName ?? NoLayoutModelName;
+            if (layoutName != ActiveLayoutModelName || layout.IsGpu != (ActiveLayoutAccelerator == AcceleratorPreference.Gpu))
+                reasons.Add("layout model");
+        }
 
         var ocr = OcrPreferences.Load();
         var (_, ocrName, _) = ResolveOcrModelSet(ocr.ModelSetId, CustomLayoutModelLoader.Quiet);
@@ -186,13 +211,15 @@ public sealed partial class MainWindowViewModel
                 : switching ? "Switch" : null,
             Primary = async (card, ct) =>
             {
+                // Download first: a cancelled or failed download leaves the setting as it was, not
+                // pointing at a model that isn't on disk.
+                await DownloadLayoutFiles(card, files, Label, ct);
                 var cfg = CustomLayoutModelConfig.Load();
                 cfg.BuiltinAnalyzer = target;
                 cfg.Enabled = false;
                 if (LayoutModelDownloader.GpuDescriptorFor(target) is null) cfg.Accelerator = AcceleratorPreference.Cpu;
-                if (target == BuiltinAnalyzer.PpDocLayoutV4) cfg.V4MigrationOffered = true;
+                if (target == BuiltinAnalyzer.PpDocLayoutV4) cfg.V4MigrationOffered = true; // the V4 offer is answered
                 cfg.Save();
-                await DownloadLayoutFiles(card, files, Label, ct);
                 card.Report($"{name} is ready. It is used after a restart.", offerRestart: true);
             },
         };
@@ -286,14 +313,15 @@ public sealed partial class MainWindowViewModel
             Primary = async (card, ct) =>
             {
                 bool layoutGpu = card.SelectedChoice == 0, ocrGpu = card.SelectedChoice == 1;
+                // Download first, so a cancelled download changes nothing.
+                if (layoutGpu && gpuFileMissing is not null)
+                    await DownloadLayoutFiles(card, [gpuFileMissing], _ => $"{modelName}'s GPU model", ct);
                 var cfg = CustomLayoutModelConfig.Load();
                 cfg.Accelerator = layoutGpu ? AcceleratorPreference.Gpu : AcceleratorPreference.Cpu;
                 cfg.Save();
                 var prefs = OcrPreferences.Load();
                 prefs.Accelerator = ocrGpu ? AcceleratorPreference.Gpu : AcceleratorPreference.Cpu;
                 prefs.Save();
-                if (layoutGpu && gpuFileMissing is not null)
-                    await DownloadLayoutFiles(card, [gpuFileMissing], _ => $"{modelName}'s GPU model", ct);
                 bool changed = layoutGpu != (ActiveLayoutAccelerator == AcceleratorPreference.Gpu)
                                || ocrGpu != (ActiveOcrAccelerator == AcceleratorPreference.Gpu);
                 card.Report(changed ? "Saved. It takes effect after a restart." : "Saved — that is what is running now.",

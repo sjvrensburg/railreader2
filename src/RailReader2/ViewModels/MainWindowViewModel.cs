@@ -470,6 +470,9 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     /// <summary>What <see cref="ActiveLayoutModelName"/> reads when no layout model was found.</summary>
     internal const string NoLayoutModelName = "Text-only (no layout model)";
 
+    /// <summary>What <see cref="ActiveLayoutModelName"/> reads when the analysis worker failed to start.</summary>
+    internal const string WorkerInitFailedName = "Unavailable (worker init failed)";
+
     /// <summary>Bundled-default display text for the OCR language pack, shared by
     /// <see cref="ResolveOcrModelSet"/> and Settings' own pack picker.</summary>
     internal const string BundledOcrPackDisplayName = "Default (bundled, Latin script)";
@@ -608,7 +611,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             return () => ShowStatusToast(
                 "PP-DocLayoutV4 supersedes PP-DocLayoutV3: better reading order, and faster —",
                 [
-                    new ToastButton("switch to V4", () => { MarkV4MigrationAnswered(); ShowLayoutModelCard(BuiltinAnalyzer.PpDocLayoutV4); }),
+                    // Answered by the card once the switch is made; closing the card leaves the offer open.
+                    new ToastButton("switch to V4", () => ShowLayoutModelCard(BuiltinAnalyzer.PpDocLayoutV4)),
                     new ToastButton("keep V3", MarkV4MigrationAnswered),
                 ],
                 ModelChoiceToastDurationMs);
@@ -793,7 +797,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             // Keep ActiveLayoutModelName non-null even on failure — the debug badge/advisories
             // already read ActiveLayoutAccelerator/Architecture unconditionally (set above), so a
             // null name here would be the only inconsistent piece of an otherwise-valid snapshot.
-            ActiveLayoutModelName ??= "Unavailable (worker init failed)";
+            ActiveLayoutModelName ??= WorkerInitFailedName;
         }
 
         _startupAdvisory = BuildStartupAdvisory(layoutChoice);

@@ -31,7 +31,13 @@ public partial class TaskCardView : UserControl
         _card = card;
         _vm = vm;
         IsVisible = card is not null;
-        if (card is null) return;
+        // A hidden card's buttons must not keep answering Enter (IsDefault hooks the window's keys).
+        PrimaryButton.IsDefault = card is not null;
+        if (card is null)
+        {
+            PrimaryButton.IsVisible = RestartButton.IsVisible = false;
+            return;
+        }
         card.Changed += OnCardChanged;
 
         TitleText.Text = card.Title;

@@ -67,8 +67,14 @@ public partial class SettingsWindow : Window
 
     /// <summary>A model download started or finished somewhere (this window or a task card): the
     /// GPU Download button is off while its file is in flight.</summary>
-    private void OnDownloadsChanged()
-        => Dispatcher.UIThread.Post(() => DownloadGpuModelButton.IsEnabled = _gpuDownloadCts is null && GpuDownloadAllowed());
+    private void OnDownloadsChanged() => Dispatcher.UIThread.Post(() =>
+    {
+        // Rebuild the status lines too ("…is downloading with the Layout Model download…"), but not
+        // over a download this window is showing progress for.
+        if (_gpuDownloadCts is null) UpdateGpuAccelerationStatus();
+        else DownloadGpuModelButton.IsEnabled = false;
+        if (_downloadCts is null) UpdateBuiltinAnalyzerStatus();
+    });
 
     /// <summary>Selects the tab whose <c>TabItem.Header</c> matches <paramref name="header"/>
     /// (e.g. "Scanned Pages"), revealing the advanced view first if that tab lives there. Call any

@@ -99,8 +99,13 @@ public partial class MainWindowViewModel
     {
         string[] args = restartNow && ActiveTab?.FilePath is { Length: > 0 } path && File.Exists(path) ? [path] : [];
         UpdateRelaunch.SetPending(UpdateInstaller.ExitCommand(update, restartNow, args));
+        _updateQueuedForExit = restartNow ? null : update;
         if (restartNow) _window?.Close();
     }
+
+    /// <summary>An update the reader chose to install when the app closes ("install on exit"), so
+    /// Restart now runs it — with its relaunch — instead of replacing the queued installer.</summary>
+    private PreparedUpdate? _updateQueuedForExit;
 
     internal void OpenUri(string uri)
     {

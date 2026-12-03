@@ -93,9 +93,9 @@ public static class LayoutModelDownloader
         {
             if (!s_inFlight.Add(desc.FileName)) return new(false, null, AlreadyDownloading);
         }
-        DownloadsChanged?.Invoke();
         try
         {
+            DownloadsChanged?.Invoke(); // inside the try: a throwing subscriber must not strand the file in s_inFlight
             return await DownloadCoreAsync(desc, progress, ct);
         }
         finally
