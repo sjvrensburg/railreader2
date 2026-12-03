@@ -1,3 +1,4 @@
+using RailReader.Core.Models;
 using RailReader.Core;
 using RailReader.Core.Services;
 using RailReader.Export;
@@ -25,6 +26,7 @@ public static class ExportCommand
         var apiKeyOverride = Program.GetOption(args, "api-key");
         var providerStr = Program.GetOption(args, "provider");
         var promptStyleStr = Program.GetOption(args, "prompt-style");
+        var layoutStr = Program.GetOption(args, "layout");
         var noVlm = Program.HasFlag(args, "no-vlm");
         var noAnnotations = Program.HasFlag(args, "no-annotations");
         var noPageBreaks = Program.HasFlag(args, "no-page-breaks");
@@ -34,6 +36,22 @@ public static class ExportCommand
 
         var (promptStyle, promptErr) = Shared.ParsePromptStyle(promptStyleStr);
         if (promptErr != null) return Program.Fail(promptErr);
+
+        // Null = Core picks the first model on disk: PP-DocLayoutV4 → V3 → Heron → PP-DocLayout-S.
+        LayoutModelArchitecture? layoutArchitecture = null;
+        if (layoutStr != null)
+        {
+            layoutArchitecture = layoutStr.ToLowerInvariant() switch
+            {
+                "heron" => LayoutModelArchitecture.Heron,
+                "v4" or "ppdoclayoutv4" => LayoutModelArchitecture.PPDocLayoutV4,
+                "ppdoclayout" or "ppdoclayoutv3" => LayoutModelArchitecture.PPDocLayoutV3,
+                "pps" or "ppdoclayout-s" => LayoutModelArchitecture.PPDocLayoutS,
+                _ => null,
+            };
+            if (layoutArchitecture is null)
+                return Program.Fail($"Invalid --layout: {layoutStr} (expected: heron, v4, ppdoclayout, pps)");
+        }
 
         var (provider, providerErr) = Shared.ParseVlmProvider(providerStr);
         if (providerErr != null) return Program.Fail(providerErr);
@@ -48,6 +66,7 @@ public static class ExportCommand
             IncludeAnnotations = !noAnnotations,
             IncludeFigureImages = figureDir != null,
             InsertPageBreaks = !noPageBreaks,
+            LayoutArchitecture = layoutArchitecture,
             FigureOutputDir = figureDir,
             PageRange = pageRange,
             VlmConcurrency = concurrency,
@@ -129,6 +148,8 @@ public static class ExportCommand
         Console.WriteLine("  --no-vlm                    Disable VLM transcription");
         Console.WriteLine("  --no-annotations            Exclude annotations");
         Console.WriteLine("  --figure-dir <dir>          Save figure PNGs (referenced in markdown)");
+        Console.WriteLine("  --layout <model>            heron | v4 | ppdoclayout | pps (default: the first installed");
+        Console.WriteLine("                              of v4, ppdoclayout, heron, pps; a missing one falls back)");
         Console.WriteLine();
         Console.WriteLine("VLM config (override AppConfig):");
         Console.WriteLine("  --provider <p>              openai (OpenAI-compatible, default) | anthropic (Claude)");
