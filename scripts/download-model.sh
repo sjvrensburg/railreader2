@@ -19,6 +19,8 @@
 #   ./download-model.sh heron-gpu   # Docling Heron FP32, for GPU (~164 MB)
 #   ./download-model.sh heron-fp16  # Docling Heron FP16 (legacy, manual use only, ~86 MB)
 #   ./download-model.sh ppdoc-fp16  # PP-DocLayoutV3 FP16 (legacy, manual use only, ~68 MB)
+#   ./download-model.sh v4          # PP-DocLayoutV4 INT8, the CPU model (~62 MB, SHA-256 verified)
+#   ./download-model.sh v4-gpu      # PP-DocLayoutV4 FP32, the GPU model (~136 MB, SHA-256 verified)
 #   ./download-model.sh all         # everything above
 set -e
 
@@ -35,6 +37,55 @@ download_heron_int8() {
     curl -L -o "$path" \
         "https://huggingface.co/stefanj0/docling-layout-heron-int8-onnx/resolve/main/docling-layout-heron-int8.onnx"
     echo "Downloaded to $path ($(du -h "$path" | cut -f1))"
+}
+
+sha256_of() {
+    if command -v sha256sum >/dev/null 2>&1; then
+        sha256sum "$1" | cut -d' ' -f1
+    else
+        shasum -a 256 "$1" | cut -d' ' -f1   # macOS
+    fi
+}
+
+# Downloads <url> to <path> unless a file with the published SHA-256 is already
+# there. Fetches into <path>.part and moves it into place only once verified, so
+# an interrupted download never leaves a file that a later run takes as complete;
+# an existing file with the wrong hash (e.g. truncated by an older version of this
+# script) is replaced.
+download_verified() {
+    local name="$1" path="$2" url="$3" expected="$4" actual
+    if [ -f "$path" ]; then
+        if [ "$(sha256_of "$path")" = "$expected" ]; then
+            echo "$name already exists at $path"
+            return
+        fi
+        echo "$name at $path does not match its published SHA-256 — downloading it again."
+    fi
+    echo "Downloading $name..."
+    rm -f "$path.part"
+    curl -fL -o "$path.part" "$url"
+    actual=$(sha256_of "$path.part")
+    if [ "$actual" != "$expected" ]; then
+        echo "SHA-256 mismatch for $name (got $actual, expected $expected) — removed." >&2
+        rm -f "$path.part"
+        exit 1
+    fi
+    mv -f "$path.part" "$path"
+    echo "Downloaded to $path ($(du -h "$path" | cut -f1))"
+}
+
+# PP-DocLayoutV4 — our ONNX exports of PaddlePaddle/PP-DocLayoutV4_safetensors
+# (RailReaderCore tools/v4-probe). SHA-256s match RailReaderCore's LayoutModelRegistry.
+download_v4() {
+    download_verified "PP-DocLayoutV4 INT8 (~62 MB)" "$MODEL_DIR/PP-DocLayoutV4-int8.onnx" \
+        "https://huggingface.co/stefanj0/PP-DocLayoutV4-int8-onnx/resolve/main/PP-DocLayoutV4-int8.onnx" \
+        6aba7c07184817d66abe2677ee0f59b67751a8da5ff9b41acc075f19719f9b07
+}
+
+download_v4_gpu() {
+    download_verified "PP-DocLayoutV4 FP32 (~136 MB)" "$MODEL_DIR/PP-DocLayoutV4.onnx" \
+        "https://huggingface.co/stefanj0/PP-DocLayoutV4-ONNX/resolve/main/PP-DocLayoutV4.onnx" \
+        16474a93e29625c039920b2b07dee8ec5c1690fbde42b491582a45c664e2705b
 }
 
 download_ppdoc() {
@@ -107,16 +158,24 @@ case "${1:-default}" in
     ppdoc-fp16|ppdoclayoutv3-fp16)
         download_ppdoc_fp16
         ;;
+    v4|ppdoclayoutv4)
+        download_v4
+        ;;
+    v4-gpu|ppdoclayoutv4-gpu)
+        download_v4_gpu
+        ;;
     all)
         download_heron_int8
         download_ppdoc
         download_heron_gpu
         download_heron_fp16
         download_ppdoc_fp16
+        download_v4
+        download_v4_gpu
         ;;
     *)
         echo "Unknown model: $1" >&2
-        echo "Usage: $0 [heron-gpu|heron-fp16|ppdoc-fp16|all]" >&2
+        echo "Usage: $0 [heron-gpu|heron-fp16|ppdoc-fp16|v4|v4-gpu|all]" >&2
         exit 1
         ;;
 esac

@@ -181,17 +181,81 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         ShowSettings = true;
     }
 
-    /// <summary>One-click fix for the FP32-PP-DocLayoutV3-on-CPU advisory (issue #232): switches
-    /// the built-in layout model to Docling Heron (INT8), a materially faster CPU experience.
-    /// Takes effect next launch, same "restart to apply" convention as every other layout-model
-    /// setting — doesn't touch the live worker.</summary>
-    private void SwitchToHeronLayoutModel()
+    /// <summary>One-click fix for the PP-DocLayoutV3 advisories (issue #232, and the V4 migration
+    /// prompt): switches the built-in layout model. Takes effect next launch, same "restart to apply"
+    /// convention as every other layout-model setting — doesn't touch the live worker. When a file the
+    /// switch needs isn't on disk yet — the target's model, or, with GPU acceleration on, its separate
+    /// GPU model (Heron and V4 have one; V3 doesn't) — says so and opens the Settings page whose
+    /// Download button fetches it.</summary>
+    internal void SwitchLayoutModel(BuiltinAnalyzer target)
     {
         var customModel = CustomLayoutModelConfig.Load();
-        customModel.BuiltinAnalyzer = BuiltinAnalyzer.Heron;
+        customModel.BuiltinAnalyzer = target;
+        // Only a target with no GPU model drops the GPU preference. A custom model being enabled is
+        // not a reason: the preference applies again the moment the reader turns the custom model off.
+        if (LayoutModelDownloader.GpuDescriptorFor(target) is null)
+            customModel.Accelerator = AcceleratorPreference.Cpu;
         customModel.Save();
-        ShowStatusToast("Switched to Docling Heron (INT8) — restart to apply.");
+        var name = CustomLayoutModelLoader.DisplayNameOf(target);
+
+        if (customModel.Enabled)
+        {
+            ShowModelToast(IsScanAllActive
+                ? $"{name} chosen, but your custom model is still on. Turn it off in Settings ▸ Layout Model to use {name}."
+                : $"{name} chosen, but your custom model is still on. Turn it off to use {name}.");
+            if (!IsScanAllActive) OpenSettingsTab("Layout Model");
+            return;
+        }
+
+        // Settings doesn't open during Scan All, so name the page instead of saying "here".
+        bool canOpen = !IsScanAllActive;
+        string Here(string tab) => canOpen ? "here" : $"in Settings ▸ {tab} after the scan";
+        void Open(string tab) { if (canOpen) OpenSettingsTab(tab); }
+
+        bool gpuOn = customModel.Accelerator == AcceleratorPreference.Gpu && WebGpuAccelerator.IsAvailable;
+        // A GPU model that is the CPU file itself (V3's) is not a second download.
+        var gpuDesc = gpuOn && LayoutModelDownloader.GpuDescriptorFor(target) is { } g
+                      && g.FileName != LayoutModelDownloader.DescriptorFor(target)?.FileName
+            ? g
+            : null;
+        bool gpuMissing = gpuDesc is not null && LayoutModelLocator.FindModelPath(gpuDesc) is null;
+        // With the GPU model on disk the CPU file isn't needed to start (the GPU file runs on either).
+        bool cpuMissing = !CustomLayoutModelLoader.IsCpuModelInstalled(target) && (gpuDesc is null || gpuMissing);
+
+        if (cpuMissing && gpuMissing)
+        {
+            // Layout Model's Download fetches the GPU model too on a machine with a GPU.
+            ShowModelToast($"Switched to {name}. Download it {Here("Layout Model")} (with its GPU model), then restart.");
+            Open("Layout Model");
+        }
+        else if (cpuMissing)
+        {
+            ShowModelToast($"Switched to {name}. Download it {Here("Layout Model")}, then restart.");
+            Open("Layout Model");
+        }
+        else if (gpuMissing)
+        {
+            ShowModelToast($"Switched to {name}. Download its GPU model {Here("Performance")} (~{gpuDesc!.ApproxSizeMb} MB), then restart.");
+            Open("Performance");
+        }
+        else
+        {
+            ShowModelToast($"Switched to {name}. Restart to apply.");
+        }
     }
+
+    /// <summary>The startup model advisory (built in the constructor), shown once the main window is
+    /// open — a toast queued before then would spend its time behind the splash screen.</summary>
+    private Action? _startupAdvisory;
+
+    /// <summary>Called from <c>window.Opened</c>: shows the startup model advisory, if any.</summary>
+    public void ShowStartupAdvisory()
+    {
+        var advisory = _startupAdvisory;
+        _startupAdvisory = null;
+        advisory?.Invoke();
+    }
+
     [ObservableProperty] private bool _showGoToPage;
     [ObservableProperty] private string? _cleanupMessage;
 
@@ -421,6 +485,34 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     /// no model at all. See <see cref="ActiveLayoutAccelerator"/>'s doc comment on "frozen at startup".</summary>
     public LayoutModelArchitecture? ActiveLayoutArchitecture { get; private set; }
 
+    /// <summary>The built-in model the reader chose (<c>custom_layout_model.json</c>) as read at
+    /// startup, or null when the custom-model path is enabled. Differs from
+    /// <see cref="ActiveLayoutArchitecture"/> when the chosen model isn't on disk and the resolver fell
+    /// back to another — the advisories key on this, so they never offer to replace a model the
+    /// reader didn't pick. Frozen at startup like <see cref="ActiveLayoutAccelerator"/>.</summary>
+    public BuiltinAnalyzer? ActiveLayoutChoice { get; private set; }
+
+    /// <summary>The chosen built-in model wasn't on disk at startup, so the resolver loaded another
+    /// (<see cref="ActiveLayoutModelName"/>). Frozen at startup; shown in Settings ▸ Models as well as
+    /// the startup toast.</summary>
+    public bool ActiveLayoutFellBack { get; private set; }
+
+    /// <summary>GPU acceleration was on and a device present at startup, but the chosen model's
+    /// separate GPU file (this descriptor) wasn't on disk, so layout runs on the CPU — else null.
+    /// Frozen at startup; shown in Settings ▸ Models as well as the startup toast.</summary>
+    public LayoutModelDescriptor? ActiveLayoutMissingGpuModel { get; private set; }
+
+    /// <summary>Set in the constructor when OCR's GPU request was refused because layout holds the
+    /// GPU; reported by <see cref="BuildStartupAdvisory"/>.</summary>
+    private bool _ocrGpuSkippedAtStartup;
+
+    /// <summary>"GPU" / "CPU" for the layout accelerator in use, for the debug badge and Settings ▸
+    /// Models. A GPU resolution whose analyzer then had to be built on the CPU
+    /// (<see cref="CustomLayoutModelLoader.GpuFellBackToCpu"/>, set when the worker constructs it)
+    /// reads as CPU, so neither reports a GPU the session isn't using.</summary>
+    public string ActiveLayoutAcceleratorLabel => ActiveLayoutAccelerator != AcceleratorPreference.Gpu ? "CPU"
+        : CustomLayoutModelLoader.GpuFellBackToCpu ? "CPU (GPU failed to start)" : "GPU";
+
     /// <summary>Display name of the OCR language pack actually in use this session — the bundled
     /// default text when none is selected, or when the selected one isn't installed (mirrors
     /// <see cref="ResolveOcrModelSet"/>'s own silent fallback). Frozen at startup like
@@ -453,8 +545,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     {
         get
         {
-            var layoutAccel = ActiveLayoutAccelerator == AcceleratorPreference.Gpu ? "GPU" : "CPU";
-            var layoutLine = $"Layout: {ActiveLayoutModelName} · {layoutAccel}";
+            var layoutLine = $"Layout: {ActiveLayoutModelName} · {ActiveLayoutAcceleratorLabel}";
 
             var ocrMode = Controller.OcrMode;
             if (ocrMode == OcrMode.Off) return $"{layoutLine}\nOCR: Off";
@@ -470,10 +561,140 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     /// <summary>Suboptimal-combo check (issue #232), shared by this constructor's startup toast and
     /// <c>SettingsWindow.UpdateModelsOverview</c>'s Models-tab panel — a single definition so the
     /// two can't silently diverge. Plain-FP32 PP-DocLayoutV3 on CPU is a materially worse CPU
-    /// experience than Docling Heron's INT8 quantization; see the constructor's advisory block for
-    /// the full rationale (why CPU, not just "which architecture").</summary>
-    public static bool IsLayoutFp32V3OnCpu(LayoutModelArchitecture? architecture, AcceleratorPreference accelerator)
-        => architecture == LayoutModelArchitecture.PPDocLayoutV3 && accelerator == AcceleratorPreference.Cpu;
+    /// experience than an INT8 model (V4 or Heron); see <see cref="BuildStartupAdvisory"/> for
+    /// the full rationale (why CPU, not just "which architecture"). Only when the reader chose V3
+    /// (<paramref name="choice"/>): V3 reached by falling back from a model that isn't downloaded
+    /// gets the "not downloaded" message instead, and a custom model (null) gets neither.</summary>
+    public static bool IsLayoutFp32V3OnCpu(LayoutModelArchitecture? architecture, AcceleratorPreference accelerator,
+        BuiltinAnalyzer? choice)
+        => choice == BuiltinAnalyzer.PpDocLayoutV3
+           && architecture == LayoutModelArchitecture.PPDocLayoutV3 && accelerator == AcceleratorPreference.Cpu;
+
+    /// <summary>
+    /// The one model advisory to show at startup, or null. Suboptimal-combo advisories (issue #232)
+    /// are also shown persistently in Settings ▸ Models (SettingsWindow.UpdateModelsOverview), so
+    /// this toast is a one-time-per-session heads-up, not the only place to see it — which matters
+    /// because ShowStatusToast replaces whatever's currently shown, so only one is returned (two
+    /// combined into one toast when both suboptimal-combo checks apply). Reads the frozen
+    /// <c>Active*</c> state, never the live Settings selection.
+    /// </summary>
+    private Action? BuildStartupAdvisory(CustomLayoutModelConfig layoutChoice)
+    {
+        // 3. and 4. below are recorded for Settings ▸ Models whatever toast is shown.
+        ActiveLayoutFellBack = ActiveLayoutChoice is { } chosenModel && ActiveLayoutArchitecture is { } activeArch
+            && activeArch != CustomLayoutModelLoader.ArchitectureOf(chosenModel);
+        var missingGpu = ActiveLayoutChoice is { } chosenForGpu && !ActiveLayoutFellBack
+            && layoutChoice.Accelerator == AcceleratorPreference.Gpu && ActiveLayoutAccelerator == AcceleratorPreference.Cpu
+            && WebGpuAccelerator.IsAvailable
+            && LayoutModelDownloader.GpuDescriptorFor(chosenForGpu) is { } gpuFile && LayoutModelLocator.FindModelPath(gpuFile) is null
+                ? gpuFile
+                : null;
+        ActiveLayoutMissingGpuModel = missingGpu;
+
+        // A hand-edited config with both GPU switches on: layout kept the GPU, OCR was moved to CPU.
+        // The reader asked for something they didn't get, so this comes first.
+        if (_ocrGpuSkippedAtStartup)
+        {
+            return () => ShowStatusToast(
+                "OCR GPU acceleration was skipped because layout GPU acceleration is already using the GPU slot —",
+                "review Performance settings", () => OpenSettingsTab("Performance"));
+        }
+
+        // 1. Plain-FP32 PP-DocLayoutV3 on CPU is a materially worse CPU experience than an INT8
+        //    model — most likely right after picking the "Faster scanned OCR" preset (forces layout
+        //    to CPU) while BuiltinAnalyzer was still V3 from an earlier "Faster page navigation"
+        //    session. Only when the reader chose V3.
+        bool layoutSuboptimal = IsLayoutFp32V3OnCpu(ActiveLayoutArchitecture, ActiveLayoutAccelerator, ActiveLayoutChoice);
+        // 2. OCR GPU acceleration measured NO speedup with the Tiny language pack (confirmed twice
+        //    in the issue's own benchmark corpus — Tiny's recognition pass is too small to hide GPU
+        //    dispatch overhead) — so having it on with Tiny just burns the exclusive GPU slot for
+        //    nothing, when layout could be using it instead (~8x, on every page rather than only
+        //    scanned ones).
+        bool ocrGpuWastedOnTiny = IsOcrGpuWastedOnTinyPack(ActiveOcrAccelerator, ActiveOcrModelSetId);
+        // 3. The chosen model isn't on disk and the resolver fell back to another.
+        bool layoutFellBack = ActiveLayoutFellBack;
+        // 4. GPU acceleration is on and a device is present, but the chosen model's GPU file (Heron's
+        //    and V4's are separate downloads) isn't, so layout runs on the CPU.
+        var gpuDesc = ActiveLayoutMissingGpuModel;
+        bool gpuModelMissing = gpuDesc is not null;
+
+        if (layoutSuboptimal && ocrGpuWastedOnTiny)
+        {
+            _logger.Warn("[Advisory] Both layout (FP32 V3 on CPU) and OCR (GPU with the no-win Tiny pack) acceleration look suboptimal this session — see Settings ▸ Models.");
+            return () => ShowStatusToast(
+                "Layout and OCR acceleration both look suboptimal this session —",
+                "review in Settings", () => OpenSettingsTab("Models"));
+        }
+        if (layoutSuboptimal)
+        {
+            // Warn + one-click fix rather than silently overriding an explicit model choice. V4 first
+            // (it keeps model reading order, the reason to have chosen V3), Heron second.
+            _logger.Warn("[Advisory] Running FP32 PP-DocLayoutV3 on CPU — PP-DocLayoutV4 (INT8) or Docling Heron (INT8) would be faster here.");
+            return () => ShowStatusToast(
+                "Layout is running the heavier FP32 PP-DocLayoutV3 on CPU — PP-DocLayoutV4 keeps model reading order, orders text better and is about twice as fast —",
+                [
+                    new ToastButton("switch to V4", () => SwitchLayoutModel(BuiltinAnalyzer.PpDocLayoutV4)),
+                    new ToastButton("switch to Heron", () => SwitchLayoutModel(BuiltinAnalyzer.Heron)),
+                ],
+                ModelChoiceToastDurationMs);
+        }
+        if (layoutFellBack)
+        {
+            var chosenName = CustomLayoutModelLoader.DisplayNameOf(ActiveLayoutChoice!.Value);
+            return () => ShowStatusToast(
+                $"{chosenName} isn't downloaded, so {ActiveLayoutModelName} is in use —",
+                [new ToastButton("download it", () => OpenSettingsTab("Layout Model"))],
+                ModelChoiceToastDurationMs);
+        }
+        if (gpuModelMissing)
+        {
+            var chosenName = CustomLayoutModelLoader.DisplayNameOf(ActiveLayoutChoice!.Value);
+            return () => ShowStatusToast(
+                $"{chosenName} is on the CPU: its GPU model isn't downloaded —",
+                [new ToastButton($"download it (~{gpuDesc!.ApproxSizeMb} MB)", () => OpenSettingsTab("Performance"))],
+                ModelChoiceToastDurationMs);
+        }
+        if (IsV3OnGpu(ActiveLayoutArchitecture, ActiveLayoutAccelerator, ActiveLayoutChoice) && !layoutChoice.V4MigrationOffered)
+        {
+            // V3 on the GPU is not slow, so no per-session advisory — but V4 supersedes it, so offer
+            // the switch until the reader answers (it needs a download and changes rail stops
+            // slightly). Recorded only on an answer: a toast another one replaced, or that timed out
+            // unseen, is offered again next launch.
+            _logger.Info("[Advisory] PP-DocLayoutV3 is active — offering PP-DocLayoutV4.");
+            return () => ShowStatusToast(
+                "PP-DocLayoutV4 supersedes PP-DocLayoutV3: better reading order, and faster —",
+                [
+                    new ToastButton("switch to V4", () => { MarkV4MigrationAnswered(); SwitchLayoutModel(BuiltinAnalyzer.PpDocLayoutV4); }),
+                    new ToastButton("keep V3", MarkV4MigrationAnswered),
+                ],
+                ModelChoiceToastDurationMs);
+        }
+        if (ocrGpuWastedOnTiny)
+        {
+            // No single obviously-correct fix (disable OCR GPU? switch to Medium and download it?
+            // give the slot to layout instead?), so this points at Settings rather than acting —
+            // unlike the layout advisory above, which has one unambiguous fix.
+            _logger.Warn("[Advisory] OCR GPU acceleration is on with the Tiny pack, which measured no GPU speedup — the slot would help layout analysis more.");
+            return () => ShowStatusToast(
+                "OCR GPU acceleration is on with the Tiny pack, which sees no measurable speedup on GPU — the slot would help layout analysis more —",
+                "review Performance settings", () => OpenSettingsTab("Performance"));
+        }
+        return null;
+    }
+
+    private static void MarkV4MigrationAnswered()
+    {
+        var customModel = CustomLayoutModelConfig.Load();
+        customModel.V4MigrationOffered = true;
+        customModel.Save();
+    }
+
+    /// <summary>The reader chose PP-DocLayoutV3 and runs it on the GPU: not slow, but PP-DocLayoutV4
+    /// supersedes it. Shared by the one-time startup offer and Settings ▸ Models' standing one.</summary>
+    public static bool IsV3OnGpu(LayoutModelArchitecture? architecture, AcceleratorPreference accelerator,
+        BuiltinAnalyzer? choice)
+        => choice == BuiltinAnalyzer.PpDocLayoutV3
+           && architecture == LayoutModelArchitecture.PPDocLayoutV3 && accelerator == AcceleratorPreference.Gpu;
 
     /// <summary>Suboptimal-combo check (issue #232), shared the same way as <see cref="IsLayoutFp32V3OnCpu"/>
     /// — OCR GPU acceleration on with the PP-OCRv6 Tiny pack, which the issue's own benchmark
@@ -549,11 +770,13 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         // shape. A prediction can diverge from what ResolveModel really does whenever one of its
         // fallback paths kicks in (a custom model enabled but its files are missing/invalid falls
         // through to a GPU-eligible built-in; PP-DocLayout-S selected but its file is missing falls
-        // through to GPU-eligible PP-DocLayoutV3) — and a diverged prediction here is exactly the
+        // through to GPU-eligible Heron, then V4, then V3) — and a diverged prediction here is exactly the
         // shape that puts both worker stages on WebGPU at once — a process crash on ONNX Runtime
         // ≤1.29 (onnxruntime#32561), and a configuration this app deliberately doesn't run (see the
         // OCR GPU gate below): OCR grabs the GPU slot believing layout won't use it, while layout's
         // real fallback lands on GPU too.
+        var layoutChoice = CustomLayoutModelConfig.Load();
+        ActiveLayoutChoice = layoutChoice.Enabled ? null : layoutChoice.BuiltinAnalyzer;
         CustomLayoutModelLoader.Resolution resolution;
         try
         {
@@ -586,9 +809,9 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             {
                 _logger.Warn("[WebGPU] OCR GPU acceleration requested but layout GPU acceleration " +
                     "is also enabled — this app runs only one of the two on GPU at a time. Using CPU for OCR.");
-                ShowStatusToast(
-                    "OCR GPU acceleration was skipped because layout GPU acceleration is already using the GPU slot —",
-                    "review Performance settings", () => OpenSettingsTab("Performance"));
+                // Shown with the startup advisory (on window.Opened), ahead of it: a toast raised
+                // here would sit behind the splash and then be replaced by that advisory.
+                _ocrGpuSkippedAtStartup = true;
             }
             else
             {
@@ -629,59 +852,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             ActiveLayoutModelName ??= "Unavailable (worker init failed)";
         }
 
-        // Suboptimal-combo advisories (issue #232). Both are also shown persistently in Settings ▸
-        // Models (SettingsWindow.UpdateModelsOverview), so this toast is a one-time-per-session
-        // heads-up, not the only place to see it — which matters because ShowStatusToast replaces
-        // whatever's currently shown, so firing two of these back to back would mean only the
-        // second is ever actually seen. Combine into one toast when both apply rather than lose one.
-        //
-        // 1. Plain-FP32 PP-DocLayoutV3 on CPU is a materially worse CPU experience than Docling
-        //    Heron's INT8 quantization — most likely right after picking the "Faster scanned OCR"
-        //    preset (forces layout to CPU) while BuiltinAnalyzer was still V3 from an earlier
-        //    "Faster page navigation" session.
-        bool layoutSuboptimal = IsLayoutFp32V3OnCpu(ActiveLayoutArchitecture, ActiveLayoutAccelerator);
-        // 2. OCR GPU acceleration measured NO speedup with the Tiny language pack (confirmed twice
-        //    in the issue's own benchmark corpus — Tiny's recognition pass is too small to hide GPU
-        //    dispatch overhead) — so having it on with Tiny just burns the exclusive GPU slot for
-        //    nothing, when layout could be using it instead (~8x, on every page rather than only
-        //    scanned ones).
-        bool ocrGpuWastedOnTiny = IsOcrGpuWastedOnTinyPack(ActiveOcrAccelerator, ActiveOcrModelSetId);
-
-        if (layoutSuboptimal && ocrGpuWastedOnTiny)
-        {
-            _logger.Warn("[Advisory] Both layout (FP32 V3 on CPU) and OCR (GPU with the no-win Tiny pack) acceleration look suboptimal this session — see Settings ▸ Models.");
-            ShowStatusToast(
-                "Layout and OCR acceleration both look suboptimal this session —",
-                "review in Settings", () => OpenSettingsTab("Models"));
-        }
-        else if (layoutSuboptimal)
-        {
-            // Warn + one-click fix rather than silently overriding an explicit model choice.
-            if (HeronModelLocator.FindModelPath() != null)
-            {
-                _logger.Warn("[Advisory] Running FP32 PP-DocLayoutV3 on CPU — Docling Heron (INT8, already installed) would be faster here.");
-                ShowStatusToast(
-                    "Layout is running the heavier FP32 model on CPU — Docling Heron (INT8) is installed and faster here —",
-                    "switch to Heron", SwitchToHeronLayoutModel);
-            }
-            else
-            {
-                _logger.Warn("[Advisory] Running FP32 PP-DocLayoutV3 on CPU — Docling Heron (INT8) would be faster here but isn't downloaded.");
-                ShowStatusToast(
-                    "Layout is running the heavier FP32 model on CPU — Docling Heron (INT8) would be faster here —",
-                    "review layout settings", () => OpenSettingsTab("Layout Model"));
-            }
-        }
-        else if (ocrGpuWastedOnTiny)
-        {
-            // No single obviously-correct fix (disable OCR GPU? switch to Medium and download it?
-            // give the slot to layout instead?), so this points at Settings rather than acting —
-            // unlike the layout advisory above, which has one unambiguous fix.
-            _logger.Warn("[Advisory] OCR GPU acceleration is on with the Tiny pack, which measured no GPU speedup — the slot would help layout analysis more.");
-            ShowStatusToast(
-                "OCR GPU acceleration is on with the Tiny pack, which sees no measurable speedup on GPU — the slot would help layout analysis more —",
-                "review Performance settings", () => OpenSettingsTab("Performance"));
-        }
+        _startupAdvisory = BuildStartupAdvisory(layoutChoice);
 
         _controller.StateChanged += OnControllerStateChanged;
         _controller.StatusMessage += ShowStatusToast;
@@ -1338,7 +1509,18 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     // toggles still just show the latest.
     private const int ToastDurationMs = 4000;
 
+    /// <summary>The layout-model advisories ask the reader to choose between models; give them time
+    /// to read the reasons.</summary>
+    private const int ModelChoiceToastDurationMs = 15000;
+
+    /// <summary>See <see cref="ShowModelToast"/>.</summary>
+    private const int ModelInfoToastDurationMs = 10000;
+
     public void ShowStatusToast(string message) => ShowStatusToast(message, null, null);
+
+    /// <summary>A layout-model message with no action — kept up longer than a plain toast, since it
+    /// usually appears as Settings opens and tells the reader what to do there.</summary>
+    private void ShowModelToast(string message) => ShowStatusToast(message, [], ModelInfoToastDurationMs);
 
     /// <summary>Shows a toast with an optional clickable action (e.g. "Open OCR Settings") rendered
     /// next to the message in the status bar — see <see cref="StatusBarView"/> and

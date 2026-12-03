@@ -167,7 +167,7 @@ The [User Guide](https://sjvrensburg.github.io/railreader2/guide.html) explains 
 - **Faster page analysis**: on a supported graphics card, layout detection or text recognition can run on the GPU, roughly ten times faster (Settings → Performance).
 - **Linux laptops with two graphics chips**: if scrolling feels sluggish on a large screen, try Settings → Performance → Display GPU to draw the window on the dedicated graphics card.
 - **AI copy for equations, tables and figures**: point Settings → AI Assistant at any OpenAI-compatible vision API. See the [vision-model setup guide](docs/vllm-guide.md) for cloud and local options.
-- **Other layout models**: Docling Heron (the default) suits most documents, and PP-DocLayoutV3 is an alternative tuned for academic papers. See the [layout model guide](docs/heron-layout-model.md).
+- **Other layout models**: Docling Heron (the default) suits most documents. PP-DocLayoutV4 decides reading order itself and gets it right most often, but splits app screenshots into their controls. See the [layout model guide](docs/heron-layout-model.md) and the [PP-DocLayoutV4 guide](docs/pp-doclayoutv4.md).
 
 <details>
 <summary>Editing the config file directly</summary>
@@ -259,7 +259,7 @@ RailReader2 stands on the shoulders of a lot of open-source work. Thank you to:
 - **[Avalonia](https://avaloniaui.net/)**, the cross-platform .NET UI framework the whole app is built on.
 - **[PDFium](https://pdfium.googlesource.com/pdfium/)** (via [bblanchon's native builds](https://github.com/bblanchon/pdfium-binaries)) and **[PDFtoImage](https://github.com/sungaila/PDFtoImage)** by David Sungaila, for PDF rendering.
 - **[SkiaSharp](https://github.com/mono/SkiaSharp)**, for GPU-accelerated 2D drawing.
-- **[ONNX Runtime](https://onnxruntime.ai/)**, **[Docling](https://github.com/docling-project/docling)** ([Heron layout model](docs/heron-layout-model.md)) and **[PaddlePaddle](https://github.com/PaddlePaddle/PaddleX)** (PP-DocLayoutV3 / PP-DocLayout-S), the layout-detection models rail mode is built on.
+- **[ONNX Runtime](https://onnxruntime.ai/)**, **[Docling](https://github.com/docling-project/docling)** ([Heron layout model](docs/heron-layout-model.md)) and **[PaddlePaddle](https://github.com/PaddlePaddle/PaddleX)** (PP-DocLayoutV4 / PP-DocLayoutV3 / PP-DocLayout-S), the layout-detection models rail mode is built on.
 - **[RapidOCR](https://github.com/RapidAI/RapidOCR)** and **[RapidOcrNet](https://github.com/BobLd/RapidOcrNet)** by BobLd, for reading scanned pages.
 - **[WeCantSpell.Hunspell](https://github.com/aarondandy/WeCantSpell.Hunspell)** and the [LibreOffice dictionaries](https://github.com/LibreOffice/dictionaries), for spell checking.
 - **[SQLite](https://sqlite.org/)** (via [Microsoft.Data.Sqlite](https://github.com/dotnet/efcore) and [SQLitePCLRaw](https://github.com/ericsink/SQLitePCL.raw)), whose FTS5 full-text index powers library search.

@@ -18,11 +18,16 @@ public static class HeronModelLocator
     private const string LegacyFileName = "docling-layout-heron.onnx";
 
     public static string? FindModelPath()
-    {
-        var path = LayoutModelLocator.FindModelPath(FileName);
-        if (path != null) return path;
+        => FindInt8Path() ?? FindLegacyFp32Path();
 
-        // Backward compat: probe for the old FP32 filename
-        return LayoutModelLocator.FindModelPath(LegacyFileName);
-    }
+    /// <summary>The INT8 model — Heron's real CPU model.</summary>
+    public static string? FindInt8Path() => LayoutModelLocator.FindModelPath(FileName);
+
+    /// <summary>
+    /// The legacy filename, which is also the FP32 model's: what <c>download-model.sh heron-gpu</c>
+    /// and the Download GPU model button install. Runs on CPU too (slower), so it still counts as
+    /// "a Heron model is on disk", but it must be loaded with the FP32 descriptor, and it doesn't
+    /// stand in for the INT8 file when deciding what to download.
+    /// </summary>
+    public static string? FindLegacyFp32Path() => LayoutModelLocator.FindModelPath(LegacyFileName);
 }

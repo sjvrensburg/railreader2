@@ -16,11 +16,12 @@ namespace RailReader.Cli.Commands;
 /// </summary>
 internal static partial class LayoutModelChoice
 {
-    internal enum Builtin { PpDocLayoutV3 = 0, Heron = 1, PpDocLayoutS = 2 }
+    /// <summary>Mirrors the GUI's <c>BuiltinAnalyzer</c> (same names and values): a value missing
+    /// here makes <see cref="LoadChoice"/> fail to parse the file and silently fall back to Heron.</summary>
+    internal enum Builtin { PpDocLayoutV3 = 0, Heron = 1, PpDocLayoutS = 2, PpDocLayoutV4 = 3 }
 
     internal const string HeronFileName = "docling-layout-heron-int8.onnx";
     private const string HeronLegacyFileName = "docling-layout-heron.onnx";
-    internal const string PpsFileName = "pp_doclayout_s.onnx";
 
     /// <summary>Returns the user's analyzer choice, or Heron if no config / parse error.</summary>
     internal static Builtin LoadChoice()
@@ -49,8 +50,53 @@ internal static partial class LayoutModelChoice
         return LayoutModelLocator.FindModelPath(HeronLegacyFileName);
     }
 
-    /// <summary>Probe locations for the PP-DocLayout-S model, in priority order.</summary>
-    internal static string? FindPpsModelPath() => LayoutModelLocator.FindModelPath(PpsFileName);
+    /// <summary>
+    /// The model to load for <paramref name="choice"/> on CPU and its descriptor, or null if not on
+    /// disk. PP-DocLayoutV4 probes its INT8 (CPU) file, then its FP32 (GPU) file.
+    /// </summary>
+    internal static (string Path, LayoutModelDescriptor Descriptor)? Locate(Builtin choice)
+    {
+        if (choice == Builtin.Heron)
+        {
+            // The INT8 file, else the legacy filename — which is the FP32 model, so it is loaded with
+            // the FP32 descriptor (runs on CPU, more slowly).
+            if (LayoutModelLocator.FindModelPath(HeronFileName) is { } int8) return (int8, LayoutModelRegistry.HeronInt8);
+            return LayoutModelLocator.FindModelPath(HeronLegacyFileName) is { } fp32 ? (fp32, LayoutModelRegistry.Heron) : null;
+        }
+        LayoutModelDescriptor[] candidates = choice switch
+        {
+            Builtin.PpDocLayoutV4 => [LayoutModelRegistry.PPDocLayoutV4Int8, LayoutModelRegistry.PPDocLayoutV4],
+            Builtin.PpDocLayoutS => [LayoutModelRegistry.PPDocLayoutS],
+            _ => [LayoutModelRegistry.PPDocLayoutV3],
+        };
+        foreach (var desc in candidates)
+        {
+            if (LayoutModelLocator.FindModelPath(desc) is { } path)
+                return (path, desc);
+        }
+        return null;
+    }
+
+    /// <summary>
+    /// Candidates for <paramref name="choice"/>, closest first — the same order as the GUI's
+    /// <c>CustomLayoutModelLoader.FallbackOrder</c>: V4 and V3 (both model reading order, one class
+    /// table) prefer each other, and everything ends at Heron, the model release packages bundle.
+    /// </summary>
+    internal static Builtin[] FallbackOrder(Builtin choice) => choice switch
+    {
+        Builtin.Heron => [Builtin.Heron, Builtin.PpDocLayoutV4, Builtin.PpDocLayoutV3],
+        Builtin.PpDocLayoutS => [Builtin.PpDocLayoutS, Builtin.Heron, Builtin.PpDocLayoutV4, Builtin.PpDocLayoutV3],
+        Builtin.PpDocLayoutV4 => [Builtin.PpDocLayoutV4, Builtin.PpDocLayoutV3, Builtin.Heron],
+        _ => [Builtin.PpDocLayoutV3, Builtin.PpDocLayoutV4, Builtin.Heron],
+    };
+
+    internal static string DisplayName(Builtin choice) => choice switch
+    {
+        Builtin.Heron => "Docling Heron",
+        Builtin.PpDocLayoutS => "PP-DocLayout-S",
+        Builtin.PpDocLayoutV4 => "PP-DocLayoutV4",
+        _ => "PP-DocLayoutV3",
+    };
 
     /// <summary>
     /// Subset of the GUI's <c>custom_layout_model.json</c>: only the field
