@@ -63,9 +63,10 @@ public sealed class CustomLayoutModelConfig
     public AcceleratorPreference Accelerator { get; set; } = AcceleratorPreference.Cpu;
 
     /// <summary>
-    /// Set once the one-time "PP-DocLayoutV4 replaces V3" startup prompt has been shown to a user
-    /// whose active model is PP-DocLayoutV3 on the GPU, so it is never repeated. (V3 on the CPU has
-    /// its own per-session advisory, issue #232, which also offers V4.)
+    /// Set once the reader has answered the "PP-DocLayoutV4 replaces V3" startup prompt (shown to a
+    /// reader who chose PP-DocLayoutV3 and runs it on the GPU), so it is never repeated. Not set
+    /// merely by showing it: a prompt replaced by another toast before the reader saw it comes back
+    /// next launch. (V3 on the CPU has its own per-session advisory, issue #232, which also offers V4.)
     /// </summary>
     public bool V4MigrationOffered { get; set; }
 

@@ -58,8 +58,10 @@ internal static partial class LayoutModelChoice
     {
         if (choice == Builtin.Heron)
         {
-            // The legacy FP32 filename is probed too and loaded with the INT8 descriptor, as before.
-            return FindHeronModelPath() is { } heron ? (heron, LayoutModelRegistry.HeronInt8) : null;
+            // The INT8 file, else the legacy filename — which is the FP32 model, so it is loaded with
+            // the FP32 descriptor (runs on CPU, more slowly).
+            if (LayoutModelLocator.FindModelPath(HeronFileName) is { } int8) return (int8, LayoutModelRegistry.HeronInt8);
+            return LayoutModelLocator.FindModelPath(HeronLegacyFileName) is { } fp32 ? (fp32, LayoutModelRegistry.Heron) : null;
         }
         LayoutModelDescriptor[] candidates = choice switch
         {

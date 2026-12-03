@@ -29,10 +29,10 @@ public static class CustomLayoutModelLoader
     /// <param name="Architecture">Null for the custom-model path (no registry entry) and for "no
     /// model found" — otherwise the resolved built-in architecture, for callers that need more than
     /// the display string (e.g. the debug overlay / Models tab's suboptimal-combo advisory).</param>
-    /// <param name="IsGpu">True only when this resolution actually went through <see cref="TryResolveGpu"/>
-    /// — i.e. GPU was requested, a device was found, and the GPU model file is on disk. A rare
-    /// construction-time failure inside the deferred <c>Factory</c> can still fall back to CPU
-    /// (logged, not reflected here) — this is a resolve-time signal, not a live one.</param>
+    /// <param name="IsGpu">True only when GPU was requested, a device was found, and the GPU model
+    /// file is on disk. A rare construction-time failure inside the deferred <c>Factory</c> can
+    /// still fall back to CPU — logged and recorded in <see cref="GpuFellBackToCpu"/>, not here:
+    /// this is a resolve-time signal, not a live one.</param>
     public readonly record struct Resolution(
         string? ModelPath,
         LayoutModelCapabilities? Capabilities,
@@ -51,7 +51,8 @@ public static class CustomLayoutModelLoader
     /// claim the GPU slot.</b> It doesn't know about <see cref="ResolveModel"/>'s fallback
     /// behavior: a custom model whose files are missing/invalid falls through to
     /// <see cref="ResolveBuiltin"/>, which can still land on GPU; PP-DocLayout-S with a missing
-    /// file falls through to another built-in (see <see cref="FallbackOrder"/>), same story. A caller that needs the real answer —
+    /// file falls through to a GPU-eligible built-in (Heron, then V4, then V3 — see
+    /// <see cref="FallbackOrder"/>), same story. A caller that needs the real answer —
     /// "would layout actually end up on GPU" — must call <see cref="ResolveModel"/> itself and
     /// read <see cref="Resolution.IsGpu"/>, the single source of truth every such decision now
     /// uses (the worker-init gate, and Settings' equivalent checks/status text). This heuristic
@@ -66,6 +67,19 @@ public static class CustomLayoutModelLoader
         => custom.Accelerator == AcceleratorPreference.Gpu
            && !custom.Enabled
            && custom.BuiltinAnalyzer is BuiltinAnalyzer.Heron or BuiltinAnalyzer.PpDocLayoutV3 or BuiltinAnalyzer.PpDocLayoutV4;
+
+    /// <summary>A logger that drops everything, for callers that resolve only to predict what the
+    /// next launch would load (Settings' status lines and GPU-slot checks, which re-resolve on every
+    /// refresh) — the startup resolve already logged the same warnings once.</summary>
+    public static readonly ILogger Quiet = new QuietLogger();
+
+    private sealed class QuietLogger : ILogger
+    {
+        public void Debug(string message) { }
+        public void Info(string message) { }
+        public void Warn(string message) { }
+        public void Error(string message, Exception? ex = null) { }
+    }
 
     public static Resolution ResolveModel(AppConfig appConfig, ILogger logger)
     {
@@ -134,8 +148,10 @@ public static class CustomLayoutModelLoader
         switch (choice)
         {
             case BuiltinAnalyzer.Heron:
-                // The legacy FP32 filename is probed too and loaded with the INT8 descriptor, as before.
-                return HeronModelLocator.FindModelPath() is { } heron ? (heron, LayoutModelRegistry.HeronInt8) : null;
+                // The INT8 file, else the legacy filename — which is the FP32 model (also Heron's GPU
+                // file), so it is loaded with the FP32 descriptor: runs on CPU, more slowly.
+                if (HeronModelLocator.FindInt8Path() is { } int8) return (int8, LayoutModelRegistry.HeronInt8);
+                return HeronModelLocator.FindLegacyFp32Path() is { } fp32 ? (fp32, LayoutModelRegistry.Heron) : null;
             case BuiltinAnalyzer.PpDocLayoutS:
                 return PPDocLayoutSModelLocator.FindModelPath() is { } pps ? (pps, LayoutModelRegistry.PPDocLayoutS) : null;
             case BuiltinAnalyzer.PpDocLayoutV4:
@@ -146,20 +162,44 @@ public static class CustomLayoutModelLoader
         }
     }
 
+    /// <summary>Whether <paramref name="choice"/>'s own CPU model file is on disk — for deciding what
+    /// to download. Stricter than <see cref="LocateCpuModel"/>, which accepts Heron's and V4's FP32
+    /// (GPU) files as (slower) stand-ins for their INT8 CPU models.</summary>
+    internal static bool IsCpuModelInstalled(BuiltinAnalyzer choice) => choice switch
+    {
+        BuiltinAnalyzer.Heron => HeronModelLocator.FindInt8Path() is not null,
+        BuiltinAnalyzer.PpDocLayoutV4 => LayoutModelLocator.FindModelPath(LayoutModelRegistry.PPDocLayoutV4Int8) is not null,
+        _ => LocateCpuModel(choice) is not null,
+    };
+
     private static Resolution ResolveBuiltin(BuiltinAnalyzer choice, AcceleratorPreference accelerator, ILogger logger)
     {
+        bool gpuRequested = accelerator == AcceleratorPreference.Gpu;
         foreach (var candidate in FallbackOrder(choice))
         {
-            // GPU first for every candidate (TryResolveGpu returns null for PP-S, for CPU, or when the
-            // GPU model or device is missing), then the CPU file.
-            if (TryResolveGpu(ArchitectureOf(candidate), accelerator, logger) is { } gpu)
+            // A candidate with nothing on disk is skipped silently; GPU/CPU warnings are logged only
+            // for the candidate actually used, so one resolve logs one reason, not one per candidate.
+            var architecture = ArchitectureOf(candidate);
+            var cpu = LocateCpuModel(candidate);
+            var gpuDesc = gpuRequested ? GpuDescriptorOf(architecture) : null;
+            var gpuPath = gpuDesc is not null && WebGpuAccelerator.IsAvailable
+                ? LayoutModelLocator.FindModelPath(gpuDesc)
+                : null;
+
+            if (gpuPath is not null)
             {
                 WarnIfFallback(choice, candidate, logger);
-                return gpu;
+                return GpuResolution(architecture, gpuDesc!, gpuPath, cpu, logger);
             }
-            if (LocateCpuModel(candidate) is { } found)
+            if (cpu is { } found)
             {
                 WarnIfFallback(choice, candidate, logger);
+                if (gpuDesc is not null)
+                {
+                    logger.Warn(WebGpuAccelerator.IsAvailable
+                        ? $"[WebGPU] {gpuDesc.DisplayName} not found on disk ({gpuDesc.FileName}) — layout runs on CPU. Download it in Settings ▸ Performance."
+                        : "[WebGPU] No compatible GPU device found — layout runs on CPU.");
+                }
                 var (path, desc) = found;
                 return new Resolution(path,
                     LayoutAnalyzerFactory.CapabilitiesFor(desc.Architecture),
@@ -187,53 +227,46 @@ public static class CustomLayoutModelLoader
     };
 
     /// <summary>
-    /// Resolves <paramref name="architecture"/> against its GPU (FP16) model descriptor when the
-    /// user opted into GPU acceleration, a compatible device is present, and the FP16 file is on
-    /// disk. Returns null (fall through to the caller's CPU resolution) for any other case,
-    /// including an architecture with no GPU/FP16 variant (<see cref="LayoutModelRegistry.Resolve"/>
-    /// then just returns the CPU descriptor, which this treats as "no GPU path").
+    /// The GPU model descriptor for <paramref name="architecture"/>, or null when it has no WebGPU
+    /// path. Only Heron, PP-DocLayoutV3 and PP-DocLayoutV4 have one (PP-DocLayout-S and the
+    /// custom-model path always run on CPU). V4's GPU model is its FP32 file, a separate download
+    /// from the INT8 CPU model, as for Heron; since Core 0.60.2 V3's is the same FP32 file as its
+    /// CPU model (so never compare descriptor Ids to decide whether GPU applies).
+    /// </summary>
+    internal static LayoutModelDescriptor? GpuDescriptorOf(LayoutModelArchitecture architecture)
+        => architecture is LayoutModelArchitecture.Heron or LayoutModelArchitecture.PPDocLayoutV3
+                or LayoutModelArchitecture.PPDocLayoutV4
+            ? LayoutModelRegistry.Resolve(architecture, AcceleratorPreference.Gpu)
+            : null;
+
+    private static int _gpuFellBackToCpu;
+
+    /// <summary>
+    /// True once a layout analyzer resolved for the GPU (<see cref="Resolution.IsGpu"/>) had to be
+    /// built on the CPU instead — the device could not be enabled or GPU construction threw. Set on
+    /// the analysis worker's thread when its factory runs, so <see cref="Resolution.IsGpu"/> (a
+    /// resolve-time answer) can't carry it; the debug badge and Settings ▸ Models read this to stop
+    /// reporting "GPU" for a session that is really on the CPU.
+    /// </summary>
+    public static bool GpuFellBackToCpu => Volatile.Read(ref _gpuFellBackToCpu) != 0;
+
+    /// <summary>
+    /// A GPU resolution for <paramref name="architecture"/> whose GPU file (<paramref name="gpuPath"/>)
+    /// is on disk and a WebGPU device is present.
     ///
     /// The returned <see cref="Resolution.Factory"/> is invoked lazily on the analysis worker's
     /// own thread (<c>AnalysisWorker.LayoutLoop</c>), not here — so the actual
     /// enable/construct/disable sequence around <see cref="WebGpuAccelerator.ConstructionLock"/>
     /// lives inside that deferred delegate, not at resolve time (Core's execution-provider hook
     /// is a static field consumed only at <c>InferenceSession</c> construction, which must not
-    /// happen until the factory runs). Also retries CPU inline if GPU construction throws at that
+    /// happen until the factory runs). Also retries CPU inline if GPU construction fails at that
     /// point, so a driver/runtime hiccup degrades gracefully instead of killing the whole worker
-    /// (<see cref="AnalysisWorker.StartupError"/> is fatal for the session).
+    /// (<see cref="AnalysisWorker.StartupError"/> is fatal for the session); that retry is logged
+    /// and recorded in <see cref="GpuFellBackToCpu"/>.
     /// </summary>
-    private static Resolution? TryResolveGpu(LayoutModelArchitecture architecture, AcceleratorPreference accelerator, ILogger logger)
+    private static Resolution GpuResolution(LayoutModelArchitecture architecture, LayoutModelDescriptor gpuDesc,
+        string gpuPath, (string Path, LayoutModelDescriptor Descriptor)? cpu, ILogger logger)
     {
-        if (accelerator != AcceleratorPreference.Gpu) return null;
-
-        // Only Heron, PP-DocLayoutV3 and PP-DocLayoutV4 have a WebGPU path (PP-DocLayout-S and the
-        // custom-model path always run on CPU). V4's GPU model is its FP32 file, a separate download
-        // from the INT8 CPU model, as for Heron. Do NOT gate on descriptor Id equality: since Core 0.60.2 the
-        // V3 GPU route resolves to the same FP32 descriptor/file as CPU, so an Id check would
-        // silently disable GPU for the default V3 model. TryEnable inside the deferred factory
-        // makes the final device decision.
-        if (architecture is not (LayoutModelArchitecture.Heron or LayoutModelArchitecture.PPDocLayoutV3
-                or LayoutModelArchitecture.PPDocLayoutV4))
-            return null;
-
-        var gpuDesc = LayoutModelRegistry.Resolve(architecture, AcceleratorPreference.Gpu);
-        var cpuDesc = LayoutModelRegistry.Resolve(architecture, AcceleratorPreference.Cpu);
-
-        if (!WebGpuAccelerator.IsAvailable)
-        {
-            logger.Warn("[WebGPU] No compatible GPU device found — using CPU.");
-            return null;
-        }
-
-        var gpuPath = LayoutModelLocator.FindModelPath(gpuDesc);
-        if (gpuPath == null)
-        {
-            logger.Warn($"[WebGPU] {gpuDesc.DisplayName} not found on disk ({gpuDesc.FileName}) — using CPU. Download it in Settings.");
-            return null;
-        }
-
-        var cpuPath = LayoutModelLocator.FindModelPath(cpuDesc);
-
         ILayoutAnalyzer Construct()
         {
             lock (WebGpuAccelerator.ConstructionLock)
@@ -242,7 +275,9 @@ public static class CustomLayoutModelLoader
                 {
                     try
                     {
-                        return LayoutAnalyzerFactory.Create(gpuDesc, gpuPath);
+                        var analyzer = LayoutAnalyzerFactory.Create(gpuDesc, gpuPath);
+                        Volatile.Write(ref _gpuFellBackToCpu, 0);
+                        return analyzer;
                     }
                     catch (Exception ex)
                     {
@@ -253,12 +288,19 @@ public static class CustomLayoutModelLoader
                         WebGpuAccelerator.Disable(architecture);
                     }
                 }
+                else
+                {
+                    logger.Warn($"[WebGPU] Could not enable the GPU for {gpuDesc.DisplayName} — layout runs on CPU.");
+                }
+
+                Volatile.Write(ref _gpuFellBackToCpu, 1);
+                if (cpu is { } c)
+                    return LayoutAnalyzerFactory.Create(c.Descriptor, c.Path);
 
                 // No CPU file (e.g. only V4's FP32 GPU model was downloaded): the GPU file runs on CPU
                 // too, more slowly — WebGPU is disabled again by now.
-                return cpuPath != null
-                    ? LayoutAnalyzerFactory.Create(cpuDesc, cpuPath)
-                    : LayoutAnalyzerFactory.Create(gpuDesc, gpuPath);
+                logger.Warn($"[WebGPU] No CPU model for {gpuDesc.DisplayName} on disk — running {gpuDesc.FileName} on CPU, which is slower.");
+                return LayoutAnalyzerFactory.Create(gpuDesc, gpuPath);
             }
         }
 

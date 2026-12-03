@@ -78,6 +78,9 @@ public partial class StatusBarView : UserControl
             _subscribedVm = vm;
             vm.PropertyChanged += OnVmPropertyChanged;
             SubscribeToTab(vm.ActiveTab);
+            // Window.Opened fires before Loaded, so a toast raised from an Opened handler (the startup
+            // model advisory) changed StatusToast before this subscription existed — show it now.
+            UpdateToast();
         }
     }
 

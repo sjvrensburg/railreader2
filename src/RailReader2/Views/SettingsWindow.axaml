@@ -756,6 +756,13 @@
                             </StackPanel>
                         </StackPanel>
 
+                        <StackPanel Name="ModelsLayoutNoticePanel" Spacing="6" IsVisible="False" Margin="0,16,0,0">
+                            <TextBlock Text="Layout Model Not Downloaded" FontWeight="Bold" />
+                            <Separator />
+                            <TextBlock Name="ModelsLayoutNoticeText" TextWrapping="Wrap" Opacity="0.85" />
+                            <Button Name="ModelsLayoutNoticeButton" Click="OnLayoutNoticeButton" HorizontalAlignment="Left" />
+                        </StackPanel>
+
                         <StackPanel Name="ModelsOcrAdvisoryPanel" Spacing="6" IsVisible="False" Margin="0,16,0,0">
                             <TextBlock Text="OCR Advisory" FontWeight="Bold" />
                             <Separator />

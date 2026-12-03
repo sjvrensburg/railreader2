@@ -482,14 +482,20 @@ public partial class SettingsWindow : Window
 
     private void UpdateBuiltinAnalyzerStatus()
     {
+        // With GPU acceleration on, Download also fetches the model's separate GPU file — say so, with its size.
+        var gpuCompanion = GpuCompanionToFetch() is { } companion && LayoutModelLocator.FindModelPath(companion) is null
+            ? companion
+            : null;
+        var gpuNote = gpuCompanion is null ? ""
+            : $" GPU acceleration is on, so Download also fetches its GPU model (~{gpuCompanion.ApproxSizeMb} MB).";
         switch (_customModel.BuiltinAnalyzer)
         {
             case BuiltinAnalyzer.Heron:
                 {
                     var heron = HeronModelLocator.FindModelPath();
                     BuiltinAnalyzerStatus.Text = heron != null
-                        ? $"Heron model: {heron}  Restart to apply."
-                        : $"Heron model not found ({HeronModelLocator.FileName}). Press Download to install it; until then the app falls back to another installed model.";
+                        ? $"Heron model: {heron}  Restart to apply.{gpuNote}"
+                        : $"Heron model not found ({HeronModelLocator.FileName}). Press Download to install it; until then the app falls back to another installed model.{gpuNote}";
                     break;
                 }
             case BuiltinAnalyzer.PpDocLayoutS:
@@ -505,8 +511,8 @@ public partial class SettingsWindow : Window
                     var v4 = PPDocLayoutV4ModelLocator.Find();
                     var int8 = LayoutModelRegistry.PPDocLayoutV4Int8;
                     BuiltinAnalyzerStatus.Text = v4 is { } found
-                        ? $"PP-DocLayoutV4 model: {found.Path}  Restart to apply."
-                        : $"PP-DocLayoutV4 model not found ({int8.FileName}). Press Download to install it (~{int8.ApproxSizeMb} MB); until then the app falls back to PP-DocLayoutV3 or Heron.";
+                        ? $"PP-DocLayoutV4 model: {found.Path}  Restart to apply.{gpuNote}"
+                        : $"PP-DocLayoutV4 model not found ({int8.FileName}). Press Download to install it (~{int8.ApproxSizeMb} MB); until then the app falls back to PP-DocLayoutV3 or Heron.{gpuNote}";
                     break;
                 }
             default:
@@ -575,7 +581,7 @@ public partial class SettingsWindow : Window
     /// onnxruntime#32561), not just a stale checkbox.
     /// </summary>
     private bool WouldLayoutUseGpu()
-        => Vm is { } vm && CustomLayoutModelLoader.ResolveModel(vm.AppConfig, RailReaderLogging.Logger).IsGpu;
+        => Vm is { } vm && CustomLayoutModelLoader.ResolveModel(vm.AppConfig, CustomLayoutModelLoader.Quiet).IsGpu;
 
     /// <summary>
     /// GPU model status for whichever architecture <see cref="BuiltinAnalyzerCombo"/> currently
@@ -585,6 +591,23 @@ public partial class SettingsWindow : Window
     /// silently doing nothing when checked. Also disabled while OCR GPU acceleration is on — the
     /// two are mutually exclusive, see <see cref="OcrPreferences.Accelerator"/>'s doc comment.
     /// </summary>
+    /// <summary>File names of the layout models being downloaded right now, by either Download button.
+    /// Layout Model's Download can fetch the GPU file too, and Performance's (or turning GPU on) fetches
+    /// the same file, and both write <c>&lt;file&gt;.tmp</c> exclusively — so each file is fetched by at
+    /// most one download at a time.</summary>
+    private readonly HashSet<string> _downloadingFiles = [];
+
+    private bool IsDownloading(LayoutModelDescriptor desc) => _downloadingFiles.Contains(desc.FileName);
+
+    /// <summary>The GPU file Layout Model's Download should fetch alongside the CPU model: only when
+    /// GPU acceleration is on for a built-in model whose GPU file is separate and a device is present
+    /// (<see cref="LayoutModelDownloader.GpuCompanionFor"/>). With GPU off nothing extra is fetched —
+    /// turning it on later starts that download itself (<see cref="DownloadGpuModelIfMissing"/>).</summary>
+    private LayoutModelDescriptor? GpuCompanionToFetch()
+        => _customModel.Accelerator == AcceleratorPreference.Gpu && !_customModel.Enabled
+            ? LayoutModelDownloader.GpuCompanionFor(_customModel.BuiltinAnalyzer)
+            : null;
+
     private void UpdateGpuAccelerationStatus()
     {
         var ocrPrefs = _ocrPrefs ??= OcrPreferences.Load();
@@ -610,7 +633,8 @@ public partial class SettingsWindow : Window
             return;
         }
         GpuAccelerationCheck.IsEnabled = true;
-        DownloadGpuModelButton.IsEnabled = true;
+        // Not while this file is downloading — from this page or with Layout Model's Download.
+        DownloadGpuModelButton.IsEnabled = GpuDownloadAllowed();
 
         // Probes for a WebGPU-capable device on first call (cached after); safe to call repeatedly.
         var deviceLine = WebGpuAccelerator.IsAvailable
@@ -620,7 +644,9 @@ public partial class SettingsWindow : Window
         var gpuPath = LayoutModelLocator.FindModelPath(gpuDesc);
         var modelLine = gpuPath != null
             ? $"{gpuDesc.DisplayName} installed: {gpuPath}"
-            : $"{gpuDesc.DisplayName} not installed (~{gpuDesc.ApproxSizeMb} MB). Press Download GPU model to install it.";
+            : IsDownloading(gpuDesc) && _gpuDownloadCts is null
+                ? $"{gpuDesc.DisplayName} is downloading with the Layout Model download…"
+                : $"{gpuDesc.DisplayName} not installed (~{gpuDesc.ApproxSizeMb} MB). Press Download GPU model to install it.";
 
         var restartNote = GpuAccelerationCheck.IsChecked == true ? "  Restart to apply." : "";
         GpuAccelerationStatus.Text = $"{deviceLine}\n{modelLine}{restartNote}";
@@ -654,6 +680,24 @@ public partial class SettingsWindow : Window
         UpdateGpuAccelerationStatus();
         UpdatePresetRadios();
         UpdateModelsOverview();
+        DownloadGpuModelIfMissing();
+    }
+
+    /// <summary>
+    /// Turning layout GPU acceleration on (the checkbox or the "Faster page navigation" preset) starts
+    /// the GPU model's download when it isn't on disk, instead of leaving the reader to find the
+    /// Download GPU model button — without it the next launch quietly runs on the CPU. Only for a model
+    /// whose GPU file is separate (Heron, V4: <see cref="LayoutModelDownloader.GpuCompanionFor"/>,
+    /// which is also null without a WebGPU device) and when no GPU download is already running; the
+    /// status line shows its size and the Cancel button stops it.
+    /// </summary>
+    private void DownloadGpuModelIfMissing()
+    {
+        if (_customModel.Accelerator != AcceleratorPreference.Gpu || _customModel.Enabled) return;
+        if (_gpuDownloadCts is not null) return;
+        if (LayoutModelDownloader.GpuCompanionFor(_customModel.BuiltinAnalyzer) is not { } desc
+            || IsDownloading(desc) || LayoutModelLocator.FindModelPath(desc) is not null) return;
+        OnDownloadGpuModel(this, new RoutedEventArgs());
     }
 
     /// <summary>Downloads the GPU model for whichever architecture is currently selected
@@ -663,6 +707,11 @@ public partial class SettingsWindow : Window
     {
         if (LayoutModelDownloader.GpuDescriptorFor(_customModel.BuiltinAnalyzer) is not { } desc)
             return;
+        if (IsDownloading(desc))
+        {
+            GpuAccelerationStatus.Text = $"{desc.DisplayName} is already downloading.";
+            return;
+        }
 
         _gpuDownloadCts?.Cancel();
         _gpuDownloadCts?.Dispose();
@@ -675,7 +724,10 @@ public partial class SettingsWindow : Window
         try
         {
             var progress = new Progress<double>(p => GpuDownloadProgress.Value = p);
-            var result = await LayoutModelDownloader.DownloadAsync(desc, progress, cts.Token);
+            _downloadingFiles.Add(desc.FileName);
+            LayoutModelDownloader.DownloadResult result;
+            try { result = await LayoutModelDownloader.DownloadAsync(desc, progress, cts.Token); }
+            finally { _downloadingFiles.Remove(desc.FileName); }
 
             GpuAccelerationStatus.Text = result switch
             {
@@ -690,12 +742,14 @@ public partial class SettingsWindow : Window
         }
         finally
         {
-            SetGpuDownloadUiActive(false);
             if (ReferenceEquals(_gpuDownloadCts, cts))
             {
                 _gpuDownloadCts = null;
             }
+            SetGpuDownloadUiActive(false);
             cts.Dispose();
+            UpdateBuiltinAnalyzerStatus();
+            UpdateModelsOverview();
         }
     }
 
@@ -705,18 +759,50 @@ public partial class SettingsWindow : Window
     {
         GpuDownloadProgress.IsVisible = active;
         CancelGpuDownloadButton.IsVisible = active;
-        DownloadGpuModelButton.IsEnabled = !active;
+        // Re-enabled only by the same rule UpdateGpuAccelerationStatus applies — without rewriting the
+        // status line, which holds the finished download's result.
+        DownloadGpuModelButton.IsEnabled = !active && GpuDownloadAllowed();
     }
+
+    /// <summary>Whether Performance's Download GPU model button may be pressed: layout can use the
+    /// GPU (OCR doesn't hold the slot, no custom model, a model with a GPU file) and that file isn't
+    /// already downloading, from this page or with Layout Model's Download.</summary>
+    private bool GpuDownloadAllowed()
+        => (_ocrPrefs ??= OcrPreferences.Load()).Accelerator != AcceleratorPreference.Gpu
+           && !_customModel.Enabled
+           && LayoutModelDownloader.GpuDescriptorFor(_customModel.BuiltinAnalyzer) is { } desc
+           && _gpuDownloadCts is null && !IsDownloading(desc);
 
     /// <summary>
     /// Downloads the currently-selected built-in model to the writable
     /// <c>ConfigDir/models</c> location (works inside the read-only AppImage),
     /// verifying its published SHA-256. The model becomes usable after a restart.
+    /// With GPU acceleration on it also fetches the model's separate GPU file when that is missing
+    /// (<see cref="GpuCompanionToFetch"/>: Heron's and V4's FP32 models), so switching models doesn't
+    /// leave a GPU reader on the CPU. Files already on disk or already downloading are skipped; when
+    /// everything is on disk, the CPU model is fetched again, as an explicit re-download.
     /// </summary>
     private async void OnDownloadModel(object? sender, RoutedEventArgs e)
     {
-        if (LayoutModelDownloader.DescriptorFor(_customModel.BuiltinAnalyzer) is not { } desc)
+        var choice = _customModel.BuiltinAnalyzer;
+        if (LayoutModelDownloader.DescriptorFor(choice) is not { } desc)
             return;
+
+        var files = new List<LayoutModelDescriptor>();
+        if (!CustomLayoutModelLoader.IsCpuModelInstalled(choice)) files.Add(desc);
+        if (GpuCompanionToFetch() is { } gpuDesc && LayoutModelLocator.FindModelPath(gpuDesc) is null)
+            files.Add(gpuDesc);
+        bool anyMissing = files.Count > 0;
+        files.RemoveAll(IsDownloading);
+        if (files.Count == 0)
+        {
+            if (anyMissing)
+            {
+                BuiltinAnalyzerStatus.Text = "Already downloading — see the GPU download on the Performance page.";
+                return;
+            }
+            files.Add(desc);
+        }
 
         _downloadCts?.Cancel();
         _downloadCts?.Dispose();
@@ -724,19 +810,38 @@ public partial class SettingsWindow : Window
 
         SetDownloadUiActive(true);
         DownloadProgress.Value = 0;
-        BuiltinAnalyzerStatus.Text = $"Downloading {desc.DisplayName} (~{desc.ApproxSizeMb} MB)…";
 
         try
         {
-            var progress = new Progress<double>(p => DownloadProgress.Value = p);
-            var result = await LayoutModelDownloader.DownloadAsync(desc, progress, cts.Token);
-
-            BuiltinAnalyzerStatus.Text = result switch
+            // One bar across all files, each weighted by its size.
+            double totalMb = files.Sum(f => (double)Math.Max(1, f.ApproxSizeMb));
+            double doneMb = 0;
+            var installed = new List<string>();
+            string? failure = null;
+            foreach (var file in files)
             {
-                { Ok: true } => $"Installed {desc.DisplayName} → {result.Path}  Restart to apply.",
-                { Error: "Cancelled." } => "Download cancelled.",
-                _ => $"Download failed: {result.Error}",
-            };
+                BuiltinAnalyzerStatus.Text = files.Count == 1
+                    ? $"Downloading {file.DisplayName} (~{file.ApproxSizeMb} MB)…"
+                    : $"Downloading {file.DisplayName} (~{file.ApproxSizeMb} MB, {installed.Count + 1} of {files.Count})…";
+                double before = doneMb, weight = Math.Max(1, file.ApproxSizeMb);
+                var progress = new Progress<double>(p => DownloadProgress.Value = (before + p * weight) / totalMb);
+                _downloadingFiles.Add(file.FileName);
+                UpdateGpuAccelerationStatus(); // disables Performance's button while its file is in flight
+                LayoutModelDownloader.DownloadResult result;
+                try { result = await LayoutModelDownloader.DownloadAsync(file, progress, cts.Token); }
+                finally { _downloadingFiles.Remove(file.FileName); }
+                if (!result.Ok)
+                {
+                    failure = result.Error == "Cancelled." ? "Download cancelled." : $"Download of {file.DisplayName} failed: {result.Error}";
+                    break;
+                }
+                installed.Add(file.DisplayName);
+                doneMb += weight;
+            }
+
+            BuiltinAnalyzerStatus.Text = failure is null
+                ? $"Installed {string.Join(" and ", installed)}.  Restart to apply."
+                : installed.Count > 0 ? $"Installed {string.Join(" and ", installed)}. {failure}" : failure;
         }
         catch (Exception ex)
         {
@@ -750,6 +855,8 @@ public partial class SettingsWindow : Window
                 _downloadCts = null;
             }
             cts.Dispose();
+            UpdateGpuAccelerationStatus();
+            UpdateModelsOverview();
         }
     }
 
@@ -1301,6 +1408,7 @@ public partial class SettingsWindow : Window
         UpdateOcrGpuAccelerationStatus();
         UpdatePresetRadios();
         UpdateModelsOverview();
+        DownloadGpuModelIfMissing();
     }
 
     /// <summary>
@@ -1350,10 +1458,9 @@ public partial class SettingsWindow : Window
         if (Vm is not { } vm) return;
 
         // --- Layout ---
-        var activeLayoutAccel = vm.ActiveLayoutAccelerator == AcceleratorPreference.Gpu ? "GPU" : "CPU";
-        ModelsLayoutActiveText.Text = $"{vm.ActiveLayoutModelName} · {activeLayoutAccel}";
+        ModelsLayoutActiveText.Text = $"{vm.ActiveLayoutModelName} · {vm.ActiveLayoutAcceleratorLabel}";
 
-        var pendingLayout = CustomLayoutModelLoader.ResolveModel(vm.AppConfig, RailReaderLogging.Logger);
+        var pendingLayout = CustomLayoutModelLoader.ResolveModel(vm.AppConfig, CustomLayoutModelLoader.Quiet);
         bool layoutPending = pendingLayout.DisplayName != vm.ActiveLayoutModelName
             || pendingLayout.IsGpu != (vm.ActiveLayoutAccelerator == AcceleratorPreference.Gpu);
         ModelsLayoutPendingText.Text = layoutPending
@@ -1405,14 +1512,17 @@ public partial class SettingsWindow : Window
         // --- Advisory: FP32 PP-DocLayoutV3 on CPU, when PP-DocLayoutV4 or Heron (both INT8) would be materially faster
         // there (see MainWindowViewModel's matching startup check + toast). Evaluated against the
         // ACTIVE state, per design — not the pending selection. ---
-        bool showAdvisory = MainWindowViewModel.IsLayoutFp32V3OnCpu(vm.ActiveLayoutArchitecture, vm.ActiveLayoutAccelerator);
-        ModelsAdvisoryPanel.IsVisible = showAdvisory;
-        if (showAdvisory)
+        bool v3OnCpu = MainWindowViewModel.IsLayoutFp32V3OnCpu(vm.ActiveLayoutArchitecture, vm.ActiveLayoutAccelerator, vm.ActiveLayoutChoice);
+        // V3 on the GPU isn't slow, but V4 supersedes it — the same offer as the startup toast, kept
+        // here for a reader who missed or dismissed that.
+        bool v3OnGpu = MainWindowViewModel.IsV3OnGpu(vm.ActiveLayoutArchitecture, vm.ActiveLayoutAccelerator, vm.ActiveLayoutChoice);
+        ModelsAdvisoryPanel.IsVisible = v3OnCpu || v3OnGpu;
+        bool v4Installed = CustomLayoutModelLoader.IsCpuModelInstalled(BuiltinAnalyzer.PpDocLayoutV4);
+        if (v3OnCpu)
         {
             // V4 first: it keeps model-supplied reading order, the reason to have picked V3; Heron
             // (bundled, fastest on CPU) second.
-            bool v4Installed = PPDocLayoutV4ModelLocator.Find() != null;
-            bool heronInstalled = HeronModelLocator.FindModelPath() != null;
+            bool heronInstalled = HeronModelLocator.FindInt8Path() != null;
             ModelsAdvisoryText.Text = "Layout is running the heavier FP32 PP-DocLayoutV3 model on CPU. PP-DocLayoutV4 (INT8"
                 + (v4Installed ? ", already installed" : ", ~62 MB download")
                 + ") keeps model reading order, orders text better and runs in about half V3's time; Docling Heron (INT8"
@@ -1420,12 +1530,60 @@ public partial class SettingsWindow : Window
                 + ") is faster still but orders blocks geometrically.";
             ModelsAdvisoryFixButton.Content = v4Installed ? "Switch to PP-DocLayoutV4" : "Switch to PP-DocLayoutV4 & open download";
             ModelsAdvisoryAltButton.Content = heronInstalled ? "Switch to Heron (INT8)" : "Switch to Heron & open download";
+            ModelsAdvisoryAltButton.IsVisible = true;
         }
+        else if (v3OnGpu)
+        {
+            var gpuDesc = LayoutModelRegistry.PPDocLayoutV4;
+            bool v4GpuInstalled = LayoutModelLocator.FindModelPath(gpuDesc) != null;
+            var int8 = LayoutModelRegistry.PPDocLayoutV4Int8;
+            string download = (v4Installed, v4GpuInstalled) switch
+            {
+                (true, true) => "Both of its models are already installed.",
+                (true, false) => $"Its GPU model is a ~{gpuDesc.ApproxSizeMb} MB download.",
+                (false, true) => $"Its GPU model is installed; its CPU model is a ~{int8.ApproxSizeMb} MB download.",
+                _ => $"It needs its CPU and GPU models (~{int8.ApproxSizeMb} + ~{gpuDesc.ApproxSizeMb} MB), downloaded together.",
+            };
+            ModelsAdvisoryText.Text = "PP-DocLayoutV4 supersedes PP-DocLayoutV3: it orders text better, and it is faster on the GPU as well as the CPU. "
+                + download;
+            ModelsAdvisoryFixButton.Content = v4Installed && v4GpuInstalled ? "Switch to PP-DocLayoutV4" : "Switch to PP-DocLayoutV4 & open download";
+            ModelsAdvisoryAltButton.IsVisible = false;
+        }
+
+        // --- Notice: a model this session couldn't load because a file isn't downloaded (the chosen
+        // model, or its separate GPU model) — the startup toast's standing copy. Frozen at startup like
+        // the rest of "Active"; once the file is on disk it says a restart will use it. ---
+        string? noticeTab = null;
+        if (vm.ActiveLayoutFellBack && vm.ActiveLayoutChoice is { } chosen)
+        {
+            var chosenName = CustomLayoutModelLoader.DisplayNameOf(chosen);
+            ModelsLayoutNoticeText.Text = CustomLayoutModelLoader.IsCpuModelInstalled(chosen)
+                ? $"{chosenName} is downloaded now — restart to use it (this session uses {vm.ActiveLayoutModelName})."
+                : $"{chosenName} is selected but isn't downloaded, so this session uses {vm.ActiveLayoutModelName}.";
+            noticeTab = "Layout Model";
+        }
+        else if (vm.ActiveLayoutMissingGpuModel is { } missingGpu && vm.ActiveLayoutChoice is { } gpuChoice)
+        {
+            var chosenName = CustomLayoutModelLoader.DisplayNameOf(gpuChoice);
+            ModelsLayoutNoticeText.Text = LayoutModelLocator.FindModelPath(missingGpu) is not null
+                ? $"{chosenName}'s GPU model is downloaded now — restart to run layout on the GPU."
+                : $"GPU acceleration is on, but {chosenName}'s GPU model (~{missingGpu.ApproxSizeMb} MB) isn't downloaded, so layout runs on the CPU this session.";
+            noticeTab = "Performance";
+        }
+        ModelsLayoutNoticePanel.IsVisible = noticeTab is not null;
+        ModelsLayoutNoticeButton.Content = noticeTab == "Performance" ? "Open GPU download" : "Open model download";
+        ModelsLayoutNoticeButton.Tag = noticeTab;
 
         // --- Advisory: OCR GPU acceleration on with the Tiny pack, which measured no GPU speedup
         // (see MainWindowViewModel's matching startup check + toast for the full rationale).
         // Evaluated against the ACTIVE state, per design — not the pending selection. ---
         ModelsOcrAdvisoryPanel.IsVisible = MainWindowViewModel.IsOcrGpuWastedOnTinyPack(vm.ActiveOcrAccelerator, vm.ActiveOcrModelSetId);
+    }
+
+    /// <summary>The Models tab's not-downloaded notice: opens the page whose Download button fetches the file.</summary>
+    private void OnLayoutNoticeButton(object? sender, RoutedEventArgs e)
+    {
+        if (ModelsLayoutNoticeButton.Tag is string tab) SelectTab(tab);
     }
 
     /// <summary>One-click fix for the FP32-V3-on-CPU advisory above — mirrors
@@ -1434,11 +1592,11 @@ public partial class SettingsWindow : Window
     /// button, Docling Heron) and refreshes every affected control. Takes effect next launch, same
     /// convention as every other layout-model setting.</summary>
     private void OnFixLayoutModelAdvisory(object? sender, RoutedEventArgs e)
-        => SwitchBuiltinFromAdvisory(BuiltinAnalyzer.PpDocLayoutV4, PPDocLayoutV4ModelLocator.Find() != null);
+        => SwitchBuiltinFromAdvisory(BuiltinAnalyzer.PpDocLayoutV4, CustomLayoutModelLoader.IsCpuModelInstalled(BuiltinAnalyzer.PpDocLayoutV4));
 
     /// <summary>The advisory's second option: Docling Heron (INT8).</summary>
     private void OnAltFixLayoutModelAdvisory(object? sender, RoutedEventArgs e)
-        => SwitchBuiltinFromAdvisory(BuiltinAnalyzer.Heron, HeronModelLocator.FindModelPath() != null);
+        => SwitchBuiltinFromAdvisory(BuiltinAnalyzer.Heron, HeronModelLocator.FindInt8Path() != null);
 
     private void SwitchBuiltinFromAdvisory(BuiltinAnalyzer target, bool installed)
     {
@@ -1450,6 +1608,7 @@ public partial class SettingsWindow : Window
         // already-built Download button are waiting — reusing that download/progress machinery
         // rather than duplicating it in this small panel.
         _customModel.BuiltinAnalyzer = target;
+        if (target == BuiltinAnalyzer.PpDocLayoutV4) _customModel.V4MigrationOffered = true;
         ClearStaleGpuAcceleratorIfIncompatible();
         _customModel.Save();
 
@@ -1462,7 +1621,18 @@ public partial class SettingsWindow : Window
         UpdateGpuAccelerationStatus();
         UpdateModelsOverview();
 
-        if (!installed) SelectTab("Layout Model");
+        if (!installed)
+        {
+            SelectTab("Layout Model");
+        }
+        else if (_customModel.Accelerator == AcceleratorPreference.Gpu && WebGpuAccelerator.IsAvailable
+                 && LayoutModelDownloader.GpuDescriptorFor(target) is { } gpuDesc
+                 && LayoutModelLocator.FindModelPath(gpuDesc) is null)
+        {
+            // Heron's and V4's GPU models are separate downloads (V3's is its CPU file): without
+            // one, the switch would quietly move a GPU reader onto the CPU. Its Download button is there.
+            SelectTab("Performance");
+        }
     }
 
     /// <summary>

@@ -39,43 +39,53 @@ download_heron_int8() {
     echo "Downloaded to $path ($(du -h "$path" | cut -f1))"
 }
 
-# Removes the file and fails if its SHA-256 differs from the published one.
-verify_sha256() {
-    local path="$1" expected="$2" actual
-    actual=$(sha256sum "$path" | cut -d' ' -f1)
+sha256_of() {
+    if command -v sha256sum >/dev/null 2>&1; then
+        sha256sum "$1" | cut -d' ' -f1
+    else
+        shasum -a 256 "$1" | cut -d' ' -f1   # macOS
+    fi
+}
+
+# Downloads <url> to <path> unless a file with the published SHA-256 is already
+# there. Fetches into <path>.part and moves it into place only once verified, so
+# an interrupted download never leaves a file that a later run takes as complete;
+# an existing file with the wrong hash (e.g. truncated by an older version of this
+# script) is replaced.
+download_verified() {
+    local name="$1" path="$2" url="$3" expected="$4" actual
+    if [ -f "$path" ]; then
+        if [ "$(sha256_of "$path")" = "$expected" ]; then
+            echo "$name already exists at $path"
+            return
+        fi
+        echo "$name at $path does not match its published SHA-256 — downloading it again."
+    fi
+    echo "Downloading $name..."
+    rm -f "$path.part"
+    curl -fL -o "$path.part" "$url"
+    actual=$(sha256_of "$path.part")
     if [ "$actual" != "$expected" ]; then
-        echo "SHA-256 mismatch for $path (got $actual, expected $expected) — removed." >&2
-        rm -f "$path"
+        echo "SHA-256 mismatch for $name (got $actual, expected $expected) — removed." >&2
+        rm -f "$path.part"
         exit 1
     fi
+    mv -f "$path.part" "$path"
+    echo "Downloaded to $path ($(du -h "$path" | cut -f1))"
 }
 
 # PP-DocLayoutV4 — our ONNX exports of PaddlePaddle/PP-DocLayoutV4_safetensors
 # (RailReaderCore tools/v4-probe). SHA-256s match RailReaderCore's LayoutModelRegistry.
 download_v4() {
-    local path="$MODEL_DIR/PP-DocLayoutV4-int8.onnx"
-    if [ -f "$path" ]; then
-        echo "PP-DocLayoutV4 INT8 already exists at $path"
-        return
-    fi
-    echo "Downloading PP-DocLayoutV4 INT8 (~62 MB)..."
-    curl -fL -o "$path" \
-        "https://huggingface.co/stefanj0/PP-DocLayoutV4-int8-onnx/resolve/main/PP-DocLayoutV4-int8.onnx"
-    verify_sha256 "$path" 6aba7c07184817d66abe2677ee0f59b67751a8da5ff9b41acc075f19719f9b07
-    echo "Downloaded to $path ($(du -h "$path" | cut -f1))"
+    download_verified "PP-DocLayoutV4 INT8 (~62 MB)" "$MODEL_DIR/PP-DocLayoutV4-int8.onnx" \
+        "https://huggingface.co/stefanj0/PP-DocLayoutV4-int8-onnx/resolve/main/PP-DocLayoutV4-int8.onnx" \
+        6aba7c07184817d66abe2677ee0f59b67751a8da5ff9b41acc075f19719f9b07
 }
 
 download_v4_gpu() {
-    local path="$MODEL_DIR/PP-DocLayoutV4.onnx"
-    if [ -f "$path" ]; then
-        echo "PP-DocLayoutV4 FP32 already exists at $path"
-        return
-    fi
-    echo "Downloading PP-DocLayoutV4 FP32 (~136 MB)..."
-    curl -fL -o "$path" \
-        "https://huggingface.co/stefanj0/PP-DocLayoutV4-ONNX/resolve/main/PP-DocLayoutV4.onnx"
-    verify_sha256 "$path" 16474a93e29625c039920b2b07dee8ec5c1690fbde42b491582a45c664e2705b
-    echo "Downloaded to $path ($(du -h "$path" | cut -f1))"
+    download_verified "PP-DocLayoutV4 FP32 (~136 MB)" "$MODEL_DIR/PP-DocLayoutV4.onnx" \
+        "https://huggingface.co/stefanj0/PP-DocLayoutV4-ONNX/resolve/main/PP-DocLayoutV4.onnx" \
+        16474a93e29625c039920b2b07dee8ec5c1690fbde42b491582a45c664e2705b
 }
 
 download_ppdoc() {

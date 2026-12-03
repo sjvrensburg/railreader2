@@ -1,3 +1,4 @@
+using RailReader.Core.Analysis.WebGpu;
 using System.Net.Http;
 using System.Security.Cryptography;
 using RailReader.Core;
@@ -46,6 +47,16 @@ public static class LayoutModelDownloader
         BuiltinAnalyzer.PpDocLayoutV4 => LayoutModelRegistry.PPDocLayoutV4,
         _ => null,
     };
+
+    /// <summary>The separate GPU file to fetch alongside <paramref name="choice"/>'s CPU model, or
+    /// null — when the architecture has no GPU model, when its GPU model is the CPU file itself
+    /// (PP-DocLayoutV3), or when this machine has no WebGPU device (no point downloading 136–164 MB
+    /// that can never run). Probes the device on first call (cached after).</summary>
+    public static LayoutModelDescriptor? GpuCompanionFor(BuiltinAnalyzer choice)
+        => GpuDescriptorFor(choice) is { } gpu && gpu.FileName != DescriptorFor(choice)?.FileName
+           && WebGpuAccelerator.IsAvailable
+            ? gpu
+            : null;
 
     /// <summary>Writable install target on the model search path.</summary>
     public static string TargetPath(LayoutModelDescriptor desc)
