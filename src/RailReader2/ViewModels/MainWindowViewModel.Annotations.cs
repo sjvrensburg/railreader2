@@ -705,12 +705,12 @@ public sealed partial class MainWindowViewModel
         {
             message = $"Sign your notes as \u201c{name}\u201d? The name is saved with them, also in PDFs you share.";
             buttons.Add(new ToastButton($"Use \u201c{name}\u201d", () => AnnotationAuthorName = name));
-            buttons.Add(new ToastButton("Another name\u2026", () => OpenSettingsTab("Reading")));
+            buttons.Add(new ToastButton("Another name\u2026", ShowAuthorNameCard));
         }
         else
         {
             message = "Sign your notes with your name? It is saved with them, also in PDFs you share.";
-            buttons.Add(new ToastButton("Set a name\u2026", () => OpenSettingsTab("Reading")));
+            buttons.Add(new ToastButton("Set a name\u2026", ShowAuthorNameCard));
         }
         buttons.Add(new ToastButton("Stay unnamed", () =>
         {

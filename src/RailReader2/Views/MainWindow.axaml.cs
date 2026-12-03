@@ -426,6 +426,11 @@ public partial class MainWindow : Window
                     else SyncPortalView(vm); // rebuild the portal viewport on the now-active model (or tear down)
                     UpdateRailToolBarVisibility();
                     break;
+                case nameof(MainWindowViewModel.ActiveTaskCard):
+                    TaskCardHost.Show(vm.ActiveTaskCard, vm);
+                    if (vm.ActiveTaskCard is null) Focus(); // give the keyboard back to the window
+                    else Activate(); // in front of any always-on-top tear-off or portal window
+                    break;
                 case nameof(MainWindowViewModel.ShowOutline):
                     UpdateSidebarColumnWidth(vm.ShowOutline);
                     break;
@@ -446,6 +451,8 @@ public partial class MainWindow : Window
                     // restores the captured value on teardown; editing settings mid-scan
                     // would be silently reverted, so suppress the dialog while scanning.
                     if (vm.IsScanAllActive) break;
+                    // Not over a task card: it may be saving and downloading the same settings.
+                    if (vm.ActiveTaskCard is not null) break;
                     var settingsWin = new SettingsWindow { DataContext = vm, FontSize = vm.CurrentFontSize };
                     if (vm.SettingsInitialTab is { } initialTab)
                     {
@@ -574,6 +581,19 @@ public partial class MainWindow : Window
     /// here so a focused detached pane gets the same shortcuts (input routes through FocusedViewport).</summary>
     internal bool TryHandleKey(MainWindowViewModel vm, KeyEventArgs e)
     {
+        // A task card is modal in the main window: Escape closes it (cancelling a download); every other
+        // key goes to the card's own controls, never to the app's shortcuts behind it. Keys forwarded
+        // from a torn-off document window keep working — the card isn't in that window.
+        if (vm.ActiveTaskCard is not null && (e.Source is not Avalonia.Visual source || TopLevel.GetTopLevel(source) == this))
+        {
+            if (e.Key == Key.Escape)
+            {
+                vm.CloseTaskCard();
+                e.Handled = true;
+            }
+            return true;
+        }
+
         // During Scan All, only Escape is allowed (to cancel the scan); all other keys are swallowed.
         if (vm.IsScanAllActive)
         {

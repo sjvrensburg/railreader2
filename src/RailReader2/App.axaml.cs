@@ -26,7 +26,28 @@ public partial class App : Application
     /// <summary>The first non-flag argument that names an existing file. Failing that, the non-flag
     /// arguments joined by spaces: an unquoted path with spaces ("Teaching 2026/…") reaches us split into
     /// several arguments, none of which exists.</summary>
-    internal static string? FindStartupDocument(string[]? args)
+    internal static string? FindStartupDocument(string[]? args) => FindStartupDocuments(args) is [var first, ..] ? first : null;
+
+    /// <summary>The documents to open at startup, in order: every existing <c>--open &lt;path&gt;</c>
+    /// (what "Restart now" passes, one per open tab) or, without that flag, the single positional
+    /// document <see cref="FindPositionalDocument"/> finds.</summary>
+    internal static IReadOnlyList<string> FindStartupDocuments(string[]? args)
+    {
+        if (args is null) return [];
+        var opened = new List<string>();
+        bool hasOpenFlag = false;
+        for (int i = 0; i < args.Length; i++)
+        {
+            if (args[i] != Services.AppRestart.OpenFlag) continue;
+            hasOpenFlag = true;
+            if (i + 1 < args.Length && File.Exists(args[i + 1])) opened.Add(args[i + 1]);
+            i++;
+        }
+        if (hasOpenFlag) return opened;
+        return FindPositionalDocument(args) is { } path ? [path] : [];
+    }
+
+    private static string? FindPositionalDocument(string[]? args)
     {
         if (args is null) return null;
         var plain = args.Where(a => !a.StartsWith("--")).ToList();
@@ -126,27 +147,43 @@ public partial class App : Application
             window.Opened += (_, _) => splash.Close();
             window.Opened += (_, _) => vm.FireAndForget(vm.RunStartupUpdateCheckAsync(), nameof(vm.RunStartupUpdateCheckAsync));
             window.Opened += (_, _) => vm.StartLibraryBackfill();
-            window.Opened += (_, _) => vm.ShowStartupAdvisory();
             window.Closing += (_, _) => vm.Dispose();
             desktop.MainWindow = window;
 
             // First non-flag argument that names an existing file is the PDF (or reading package) to open.
-            var docPath = FindStartupDocument(args);
-            if (docPath is not null)
+            var docPaths = FindStartupDocuments(args);
+            if (docPaths.Count > 0)
             {
                 // Optional known-state startup flags (for agents / scripted launches):
                 //   --page <n> (1-based)   --zoom <percent, e.g. 300>   --rail
+                // Several documents (a restart) open one after another, each at its saved position;
+                // the flags apply only to a single document.
                 var (startPage, startZoom, startRail) = ParseStartupFlags(args!);
-                window.Opened += (_, _) => vm.FireAndForget(OpenStartupDocument(), nameof(vm.OpenPath));
+                window.Opened += (_, _) => vm.FireAndForget(OpenStartupDocuments(), nameof(vm.OpenPath));
 
-                async System.Threading.Tasks.Task OpenStartupDocument()
+                async System.Threading.Tasks.Task OpenStartupDocuments()
                 {
-                    await vm.OpenPath(docPath);
+                    try
+                    {
+                        foreach (var docPath in docPaths)
+                            await vm.OpenPath(docPath);
+                    }
+                    finally
+                    {
+                        // After the documents, so a toast from opening one doesn't replace it.
+                        vm.ShowStartupAdvisory();
+                    }
+                    if (docPaths.Count != 1) return;
                     // A reading package brings its own position.
-                    if (Services.ReadingPackage.IsPackagePath(docPath)) return;
+                    if (Services.ReadingPackage.IsPackagePath(docPaths[0])) return;
                     if (startPage is not null || startZoom is not null || startRail)
                         vm.ApplyStartupView(startPage, startZoom, startRail);
                 }
+            }
+
+            else
+            {
+                window.Opened += (_, _) => vm.ShowStartupAdvisory();
             }
 
             window.Show();

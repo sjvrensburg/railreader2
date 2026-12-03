@@ -1,0 +1,36 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:a="using:Avalonia.Automation"
+             x:Class="RailReader2.Views.TaskCardView">
+    <!-- The task card: a dimmed window with one opaque card, like the Scan All overlay. Hosted over
+         the whole main window (MainWindow.axaml), so it works on the welcome screen too. -->
+    <Border Background="#50000000" IsHitTestVisible="True">
+        <Border HorizontalAlignment="Center" VerticalAlignment="Center"
+                MaxWidth="560" MinWidth="380" Margin="24"
+                Background="{DynamicResource SystemControlBackgroundAltHighBrush}"
+                CornerRadius="8" Padding="24,18"
+                BoxShadow="0 2 12 0 #50000000">
+            <StackPanel Name="CardPanel" Spacing="10">
+                <TextBlock Name="TitleText" FontSize="17" FontWeight="SemiBold" TextWrapping="Wrap" />
+                <TextBlock Name="BodyText" TextWrapping="Wrap" />
+                <StackPanel Name="ChoicesPanel" Spacing="6" />
+                <StackPanel Name="InputPanel" Spacing="4" IsVisible="False">
+                    <TextBlock Name="InputLabelText" FontWeight="SemiBold" />
+                    <TextBox Name="InputBox" />
+                </StackPanel>
+                <!-- Determinate only: an indeterminate bar keeps Avalonia's animation clock running. -->
+                <ProgressBar Name="Progress" Minimum="0" Maximum="1" Height="6" IsVisible="False"
+                             a:AutomationProperties.Name="Download progress" />
+                <TextBlock Name="StatusText" TextWrapping="Wrap" IsVisible="False" Opacity="0.85" />
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,6,0,0">
+                    <Button Name="PrimaryButton" MinWidth="100" HorizontalContentAlignment="Center"
+                            Classes="accent" IsDefault="True" Click="OnPrimary" />
+                    <Button Name="RestartButton" Content="Restart now" MinWidth="100" IsVisible="False"
+                            HorizontalContentAlignment="Center" Classes="accent" Click="OnRestart" />
+                    <Button Name="CloseButton" Content="Close" MinWidth="80"
+                            HorizontalContentAlignment="Center" Click="OnClose" />
+                </StackPanel>
+            </StackPanel>
+        </Border>
+    </Border>
+</UserControl>

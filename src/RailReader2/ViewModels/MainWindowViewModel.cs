@@ -181,69 +181,6 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         ShowSettings = true;
     }
 
-    /// <summary>One-click fix for the PP-DocLayoutV3 advisories (issue #232, and the V4 migration
-    /// prompt): switches the built-in layout model. Takes effect next launch, same "restart to apply"
-    /// convention as every other layout-model setting — doesn't touch the live worker. When a file the
-    /// switch needs isn't on disk yet — the target's model, or, with GPU acceleration on, its separate
-    /// GPU model (Heron and V4 have one; V3 doesn't) — says so and opens the Settings page whose
-    /// Download button fetches it.</summary>
-    internal void SwitchLayoutModel(BuiltinAnalyzer target)
-    {
-        var customModel = CustomLayoutModelConfig.Load();
-        customModel.BuiltinAnalyzer = target;
-        // Only a target with no GPU model drops the GPU preference. A custom model being enabled is
-        // not a reason: the preference applies again the moment the reader turns the custom model off.
-        if (LayoutModelDownloader.GpuDescriptorFor(target) is null)
-            customModel.Accelerator = AcceleratorPreference.Cpu;
-        customModel.Save();
-        var name = CustomLayoutModelLoader.DisplayNameOf(target);
-
-        if (customModel.Enabled)
-        {
-            ShowModelToast(IsScanAllActive
-                ? $"{name} chosen, but your custom model is still on. Turn it off in Settings ▸ Layout Model to use {name}."
-                : $"{name} chosen, but your custom model is still on. Turn it off to use {name}.");
-            if (!IsScanAllActive) OpenSettingsTab("Layout Model");
-            return;
-        }
-
-        // Settings doesn't open during Scan All, so name the page instead of saying "here".
-        bool canOpen = !IsScanAllActive;
-        string Here(string tab) => canOpen ? "here" : $"in Settings ▸ {tab} after the scan";
-        void Open(string tab) { if (canOpen) OpenSettingsTab(tab); }
-
-        bool gpuOn = customModel.Accelerator == AcceleratorPreference.Gpu && WebGpuAccelerator.IsAvailable;
-        // A GPU model that is the CPU file itself (V3's) is not a second download.
-        var gpuDesc = gpuOn && LayoutModelDownloader.GpuDescriptorFor(target) is { } g
-                      && g.FileName != LayoutModelDownloader.DescriptorFor(target)?.FileName
-            ? g
-            : null;
-        bool gpuMissing = gpuDesc is not null && LayoutModelLocator.FindModelPath(gpuDesc) is null;
-        // With the GPU model on disk the CPU file isn't needed to start (the GPU file runs on either).
-        bool cpuMissing = !CustomLayoutModelLoader.IsCpuModelInstalled(target) && (gpuDesc is null || gpuMissing);
-
-        if (cpuMissing && gpuMissing)
-        {
-            // Layout Model's Download fetches the GPU model too on a machine with a GPU.
-            ShowModelToast($"Switched to {name}. Download it {Here("Layout Model")} (with its GPU model), then restart.");
-            Open("Layout Model");
-        }
-        else if (cpuMissing)
-        {
-            ShowModelToast($"Switched to {name}. Download it {Here("Layout Model")}, then restart.");
-            Open("Layout Model");
-        }
-        else if (gpuMissing)
-        {
-            ShowModelToast($"Switched to {name}. Download its GPU model {Here("Performance")} (~{gpuDesc!.ApproxSizeMb} MB), then restart.");
-            Open("Performance");
-        }
-        else
-        {
-            ShowModelToast($"Switched to {name}. Restart to apply.");
-        }
-    }
-
     /// <summary>The startup model advisory (built in the constructor), shown once the main window is
     /// open — a toast queued before then would spend its time behind the splash screen.</summary>
     private Action? _startupAdvisory;
@@ -530,6 +467,12 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     /// <see cref="ActiveLayoutAccelerator"/>'s doc comment (same "frozen at startup" caveat).</summary>
     public AcceleratorPreference ActiveOcrAccelerator { get; private set; }
 
+    /// <summary>What <see cref="ActiveLayoutModelName"/> reads when no layout model was found.</summary>
+    internal const string NoLayoutModelName = "Text-only (no layout model)";
+
+    /// <summary>What <see cref="ActiveLayoutModelName"/> reads when the analysis worker failed to start.</summary>
+    internal const string WorkerInitFailedName = "Unavailable (worker init failed)";
+
     /// <summary>Bundled-default display text for the OCR language pack, shared by
     /// <see cref="ResolveOcrModelSet"/> and Settings' own pack picker.</summary>
     internal const string BundledOcrPackDisplayName = "Default (bundled, Latin script)";
@@ -597,7 +540,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         {
             return () => ShowStatusToast(
                 "OCR GPU acceleration was skipped because layout GPU acceleration is already using the GPU slot —",
-                "review Performance settings", () => OpenSettingsTab("Performance"));
+                "choose what uses the GPU", ShowGpuCard);
         }
 
         // 1. Plain-FP32 PP-DocLayoutV3 on CPU is a materially worse CPU experience than an INT8
@@ -623,7 +566,11 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             _logger.Warn("[Advisory] Both layout (FP32 V3 on CPU) and OCR (GPU with the no-win Tiny pack) acceleration look suboptimal this session — see Settings ▸ Models.");
             return () => ShowStatusToast(
                 "Layout and OCR acceleration both look suboptimal this session —",
-                "review in Settings", () => OpenSettingsTab("Models"));
+                [
+                    new ToastButton("switch layout to V4", () => ShowLayoutModelCard(BuiltinAnalyzer.PpDocLayoutV4)),
+                    new ToastButton("choose what uses the GPU", ShowGpuCard),
+                ],
+                ModelChoiceToastDurationMs);
         }
         if (layoutSuboptimal)
         {
@@ -633,8 +580,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             return () => ShowStatusToast(
                 "Layout is running the heavier FP32 PP-DocLayoutV3 on CPU — PP-DocLayoutV4 keeps model reading order, orders text better and is about twice as fast —",
                 [
-                    new ToastButton("switch to V4", () => SwitchLayoutModel(BuiltinAnalyzer.PpDocLayoutV4)),
-                    new ToastButton("switch to Heron", () => SwitchLayoutModel(BuiltinAnalyzer.Heron)),
+                    new ToastButton("switch to V4", () => ShowLayoutModelCard(BuiltinAnalyzer.PpDocLayoutV4)),
+                    new ToastButton("switch to Heron", () => ShowLayoutModelCard(BuiltinAnalyzer.Heron)),
                 ],
                 ModelChoiceToastDurationMs);
         }
@@ -643,7 +590,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             var chosenName = CustomLayoutModelLoader.DisplayNameOf(ActiveLayoutChoice!.Value);
             return () => ShowStatusToast(
                 $"{chosenName} isn't downloaded, so {ActiveLayoutModelName} is in use —",
-                [new ToastButton("download it", () => OpenSettingsTab("Layout Model"))],
+                [new ToastButton("download it", () => ShowLayoutModelCard(ActiveLayoutChoice!.Value))],
                 ModelChoiceToastDurationMs);
         }
         if (gpuModelMissing)
@@ -651,7 +598,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             var chosenName = CustomLayoutModelLoader.DisplayNameOf(ActiveLayoutChoice!.Value);
             return () => ShowStatusToast(
                 $"{chosenName} is on the CPU: its GPU model isn't downloaded —",
-                [new ToastButton($"download it (~{gpuDesc!.ApproxSizeMb} MB)", () => OpenSettingsTab("Performance"))],
+                [new ToastButton($"download it (~{gpuDesc!.ApproxSizeMb} MB)", () => ShowLayoutModelCard(ActiveLayoutChoice!.Value))],
                 ModelChoiceToastDurationMs);
         }
         if (IsV3OnGpu(ActiveLayoutArchitecture, ActiveLayoutAccelerator, ActiveLayoutChoice) && !layoutChoice.V4MigrationOffered)
@@ -664,7 +611,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             return () => ShowStatusToast(
                 "PP-DocLayoutV4 supersedes PP-DocLayoutV3: better reading order, and faster —",
                 [
-                    new ToastButton("switch to V4", () => { MarkV4MigrationAnswered(); SwitchLayoutModel(BuiltinAnalyzer.PpDocLayoutV4); }),
+                    // Answered by the card once the switch is made; closing the card leaves the offer open.
+                    new ToastButton("switch to V4", () => ShowLayoutModelCard(BuiltinAnalyzer.PpDocLayoutV4)),
                     new ToastButton("keep V3", MarkV4MigrationAnswered),
                 ],
                 ModelChoiceToastDurationMs);
@@ -677,7 +625,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             _logger.Warn("[Advisory] OCR GPU acceleration is on with the Tiny pack, which measured no GPU speedup — the slot would help layout analysis more.");
             return () => ShowStatusToast(
                 "OCR GPU acceleration is on with the Tiny pack, which sees no measurable speedup on GPU — the slot would help layout analysis more —",
-                "review Performance settings", () => OpenSettingsTab("Performance"));
+                "choose what uses the GPU", ShowGpuCard);
         }
         return null;
     }
@@ -840,7 +788,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
                     new LayoutModelCapabilities(TextLayoutAnalyzer.DefaultInputSize, [], ProvidesReadingOrder: false),
                     () => new TextLayoutAnalyzer(),
                     ocrServiceFactory: () => new RapidOcrService(ocrModelSet, configureSession: ocrGpuHook), ocrMode: ocrMode);
-                ActiveLayoutModelName = "Text-only (no layout model)";
+                ActiveLayoutModelName = NoLayoutModelName;
             }
         }
         catch (Exception ex)
@@ -849,7 +797,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             // Keep ActiveLayoutModelName non-null even on failure — the debug badge/advisories
             // already read ActiveLayoutAccelerator/Architecture unconditionally (set above), so a
             // null name here would be the only inconsistent piece of an otherwise-valid snapshot.
-            ActiveLayoutModelName ??= "Unavailable (worker init failed)";
+            ActiveLayoutModelName ??= WorkerInitFailedName;
         }
 
         _startupAdvisory = BuildStartupAdvisory(layoutChoice);
@@ -1513,14 +1461,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     /// to read the reasons.</summary>
     private const int ModelChoiceToastDurationMs = 15000;
 
-    /// <summary>See <see cref="ShowModelToast"/>.</summary>
-    private const int ModelInfoToastDurationMs = 10000;
-
     public void ShowStatusToast(string message) => ShowStatusToast(message, null, null);
-
-    /// <summary>A layout-model message with no action — kept up longer than a plain toast, since it
-    /// usually appears as Settings opens and tells the reader what to do there.</summary>
-    private void ShowModelToast(string message) => ShowStatusToast(message, [], ModelInfoToastDurationMs);
 
     /// <summary>Shows a toast with an optional clickable action (e.g. "Open OCR Settings") rendered
     /// next to the message in the status bar — see <see cref="StatusBarView"/> and

@@ -56,6 +56,17 @@ internal static class DisplayGpu
 
     private static int s_rendererProbed;
 
+    private static readonly List<string> s_setByApp = [];
+
+    /// <summary>The environment variables <see cref="Apply"/> set itself (not ones the user set). A
+    /// restart must not pass them on: the new instance decides from its own preference, and would
+    /// otherwise take them for the user's and keep them even with the setting turned off.</summary>
+    public static IReadOnlyList<string> VariablesSetByApp => s_setByApp;
+
+    /// <summary>The "Display GPU" preference this session started with; Settings compares the saved
+    /// one against it to tell whether a restart is pending.</summary>
+    public static bool StartedPreferringDiscreteGpu { get; private set; }
+
     /// <summary>What <see cref="Apply"/> did at startup, for Settings to show.</summary>
     public static string? AppliedNote { get; private set; }
 
@@ -99,7 +110,9 @@ internal static class DisplayGpu
     /// </summary>
     public static void Apply(ILogger logger)
     {
-        if (!OperatingSystem.IsLinux() || !DisplayGpuPreferences.Load().PreferDiscreteGpu) return;
+        if (!OperatingSystem.IsLinux()) return;
+        StartedPreferringDiscreteGpu = DisplayGpuPreferences.Load().PreferDiscreteGpu;
+        if (!StartedPreferringDiscreteGpu) return;
 
         if (Environment.GetEnvironmentVariable(NvOffload) is not null
             || Environment.GetEnvironmentVariable(GlxVendor) is not null
@@ -149,5 +162,6 @@ internal static class DisplayGpu
     {
         setenv(name, value, 1);
         Environment.SetEnvironmentVariable(name, value);
+        s_setByApp.Add(name);
     }
 }
