@@ -72,7 +72,7 @@ public static class SupersededModelCheck
                 info.LastWriteTimeUtc.Ticks.ToString(CultureInfo.InvariantCulture), hash));
             File.WriteAllLines(CachePath, kept);
         }
-        catch (IOException) { /* cache is an optimisation */ }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { /* cache is an optimisation */ }
         return hash;
     }
 }
