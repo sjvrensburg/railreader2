@@ -239,6 +239,8 @@ public sealed partial class MainWindowViewModel
         {
             var cfg = CustomLayoutModelConfig.Load();
             if (cfg.Enabled || cfg.BuiltinAnalyzer != BuiltinAnalyzer.PpDocLayoutV4 || cfg.V4Int8UpdateDeclined) return;
+            // On the GPU the INT8 CPU file isn't what runs, so the update would change nothing.
+            if (ActiveLayoutAccelerator == AcceleratorPreference.Gpu) return;
             var desc = LayoutModelDownloader.DescriptorFor(BuiltinAnalyzer.PpDocLayoutV4);
             if (desc is null || !await Task.Run(() => SupersededModelCheck.IsInstalledSupersededAsync(desc))) return;
 
