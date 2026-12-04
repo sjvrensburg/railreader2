@@ -244,6 +244,10 @@ public sealed partial class MainWindowViewModel
             var desc = LayoutModelDownloader.DescriptorFor(BuiltinAnalyzer.PpDocLayoutV4);
             if (desc is null || !await Task.Run(() => SupersededModelCheck.IsInstalledSupersededAsync(desc))) return;
 
+            // The hash can finish after a document opened and raised its own toast (e.g. the OCR action);
+            // never replace that — the offer simply comes back next launch.
+            if (StatusToast is not null || ActiveTaskCard is not null) return;
+
             _logger.Info("[Advisory] The installed PP-DocLayoutV4 INT8 model is a superseded build — offering the update.");
             ShowStatusToast(
                 "An improved PP-DocLayoutV4 INT8 model is available (adds page-tilt detection; detections unchanged) —",
