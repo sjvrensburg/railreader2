@@ -103,6 +103,9 @@
   <content_rating type="oars-1.1" />
 
   <releases>
+    <release version="3.93.1.0" date="2026-12-04">
+      <description><p>A screenshot of an app or a phone, which a layout model could read as dozens of separate blocks, now stays one figure, so rail no longer stops on every label in it. A line that was detected twice inside its equation block is no longer read twice.</p></description>
+    </release>
     <release version="3.93.0.0" date="2026-12-03">
       <description><p>Adds PP-DocLayoutV4, a newer layout model with better reading order than PP-DocLayoutV3 and faster on both the CPU and the GPU, as an opt-in choice; Docling Heron stays the default. When a toast offers an action, such as switching or downloading a model, choosing what uses the GPU, or signing your notes, it now opens a small card with just that choice and a progress bar for any download. Settings that apply at startup now offer Restart now, which reopens every open document where you left it. The command-line Markdown export now uses the best layout model you have installed, so an install with only the bundled model no longer exports without layout analysis.</p></description>
     </release>
