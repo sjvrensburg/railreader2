@@ -191,6 +191,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         var advisory = _startupAdvisory;
         _startupAdvisory = null;
         advisory?.Invoke();
+        if (advisory is null) _ = OfferSupersededModelUpdateAsync();
     }
 
     [ObservableProperty] private bool _showGoToPage;

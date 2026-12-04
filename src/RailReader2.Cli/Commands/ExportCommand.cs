@@ -31,6 +31,7 @@ public static class ExportCommand
         var noAnnotations = Program.HasFlag(args, "no-annotations");
         var noPageBreaks = Program.HasFlag(args, "no-page-breaks");
         var noStructured = Program.HasFlag(args, "no-structured-output");
+        var rectify = Program.HasFlag(args, "rectify");
 
         int concurrency = Shared.ParsePositiveInt(concurrencyStr, 2);
 
@@ -60,8 +61,15 @@ public static class ExportCommand
         if (!noVlm)
             vlmEndpoint = Shared.BuildVlmEndpoint(endpointOverride, modelOverride, apiKeyOverride, provider);
 
+        if (rectify && layoutArchitecture is { } rectifyArch && rectifyArch != LayoutModelArchitecture.PPDocLayoutV4)
+            Console.Error.WriteLine("Warning: --rectify needs the V4 layout model (--layout v4); it has no effect with the chosen model.");
+
+        if (rectify && noVlm)
+            Console.Error.WriteLine("Warning: --rectify only straightens the crops sent to the VLM; it has no effect with --no-vlm.");
+
         var options = new MarkdownExportOptions
         {
+            RectifyPages = rectify,
             EnableVlm = !noVlm,
             IncludeAnnotations = !noAnnotations,
             IncludeFigureImages = figureDir != null,
@@ -150,6 +158,8 @@ public static class ExportCommand
         Console.WriteLine("  --figure-dir <dir>          Save figure PNGs (referenced in markdown)");
         Console.WriteLine("  --layout <model>            heron | v4 | ppdoclayout | pps (default: the first installed");
         Console.WriteLine("                              of v4, ppdoclayout, heron, pps; a missing one falls back)");
+        Console.WriteLine("  --rectify                   Straighten each block's crop before the VLM sees it (V4 layout");
+        Console.WriteLine("                              model only — no effect if V4 is not installed; off by default)");
         Console.WriteLine();
         Console.WriteLine("VLM config (override AppConfig):");
         Console.WriteLine("  --provider <p>              openai (OpenAI-compatible, default) | anthropic (Claude)");

@@ -229,6 +229,63 @@ public sealed partial class MainWindowViewModel
         ShowTaskCard(card);
     }
 
+    /// <summary>Offers the improved V4 INT8 model to a reader who chose V4 and still has the first
+    /// build, whose quantized geometry head reads page tilt as ~0 (Core 0.101.0). Runs after the
+    /// startup advisory found nothing to say, so it never replaces another toast; the hash is
+    /// computed off the UI thread (cached by size + mtime).</summary>
+    private async Task OfferSupersededModelUpdateAsync()
+    {
+        try
+        {
+            var cfg = CustomLayoutModelConfig.Load();
+            if (cfg.Enabled || cfg.BuiltinAnalyzer != BuiltinAnalyzer.PpDocLayoutV4 || cfg.V4Int8UpdateDeclined) return;
+            // On the GPU the INT8 CPU file isn't what runs, so the update would change nothing.
+            if (ActiveLayoutAccelerator == AcceleratorPreference.Gpu) return;
+            var desc = LayoutModelDownloader.DescriptorFor(BuiltinAnalyzer.PpDocLayoutV4);
+            if (desc is null || !await Task.Run(() => SupersededModelCheck.IsInstalledSupersededAsync(desc))) return;
+
+            // The hash can finish after a document opened and raised its own toast (e.g. the OCR action);
+            // never replace that — the offer simply comes back next launch.
+            if (StatusToast is not null || ActiveTaskCard is not null) return;
+
+            _logger.Info("[Advisory] The installed PP-DocLayoutV4 INT8 model is a superseded build — offering the update.");
+            ShowStatusToast(
+                "An improved PP-DocLayoutV4 INT8 model is available (adds page-tilt detection; detections unchanged) —",
+                [
+                    new ToastButton($"download (~{desc.ApproxSizeMb} MB)", () => ShowModelUpdateCard(desc)),
+                    new ToastButton("not now", () =>
+                    {
+                        var c = CustomLayoutModelConfig.Load();
+                        c.V4Int8UpdateDeclined = true;
+                        c.Save();
+                    }),
+                ],
+                ModelChoiceToastDurationMs);
+        }
+        catch (Exception ex)
+        {
+            _logger.Warn($"[Advisory] Model update check failed: {ex.Message}");
+        }
+    }
+
+    private void ShowModelUpdateCard(LayoutModelDescriptor desc)
+    {
+        var name = CustomLayoutModelLoader.DisplayNameOf(BuiltinAnalyzer.PpDocLayoutV4);
+        var card = new TaskCard
+        {
+            Title = $"Update {name}",
+            Body = $"The {name} INT8 model you have misses page tilt: sideways pages still work, but slightly tilted scans are not straightened. "
+                   + $"The improved model (~{desc.ApproxSizeMb} MB) detects the same blocks and replaces the old file once it has downloaded and been checked.",
+            PrimaryLabel = _ => $"Download (~{desc.ApproxSizeMb} MB)",
+            Primary = async (card, ct) =>
+            {
+                await DownloadLayoutFiles(card, [desc], _ => $"the improved {name} model", ct);
+                card.Report($"The improved {name} model is installed. It is used after a restart.", offerRestart: true);
+            },
+        };
+        ShowTaskCard(card);
+    }
+
     /// <summary>Downloads <paramref name="files"/> one after another on <paramref name="card"/>'s
     /// progress bar (weighted by size). Throws <see cref="TaskCardFailure"/> on a failed download.</summary>
     private static async Task DownloadLayoutFiles(TaskCard card, IReadOnlyList<LayoutModelDescriptor> files,

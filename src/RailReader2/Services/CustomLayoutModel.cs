@@ -70,6 +70,10 @@ public sealed class CustomLayoutModelConfig
     /// </summary>
     public bool V4MigrationOffered { get; set; }
 
+    /// <summary>Set when the reader answered "not now" to the improved-V4-INT8 download offer
+    /// (<see cref="SupersededModelCheck"/>), so it is not repeated.</summary>
+    public bool V4Int8UpdateDeclined { get; set; }
+
     public static string Path => System.IO.Path.Combine(AppConfig.ConfigDir, "custom_layout_model.json");
 
     public static CustomLayoutModelConfig Load()
