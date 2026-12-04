@@ -51,7 +51,7 @@ public static class SupersededModelCheck
                     return p[3];
             }
         }
-        catch (IOException) { /* a cache miss is only a re-hash */ }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { /* a cache miss is only a re-hash */ }
         return null;
     }
 
