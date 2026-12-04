@@ -156,7 +156,7 @@ public static class ExportCommand
         Console.WriteLine("  --layout <model>            heron | v4 | ppdoclayout | pps (default: the first installed");
         Console.WriteLine("                              of v4, ppdoclayout, heron, pps; a missing one falls back)");
         Console.WriteLine("  --rectify                   Straighten each block's crop before the VLM sees it (V4 layout");
-        Console.WriteLine("                              model only; for photographed or skewed scans, off by default)");
+        Console.WriteLine("                              model only — no effect if V4 is not installed; off by default)");
         Console.WriteLine();
         Console.WriteLine("VLM config (override AppConfig):");
         Console.WriteLine("  --provider <p>              openai (OpenAI-compatible, default) | anthropic (Claude)");
