@@ -64,6 +64,9 @@ public static class ExportCommand
         if (rectify && layoutArchitecture is { } rectifyArch && rectifyArch != LayoutModelArchitecture.PPDocLayoutV4)
             Console.Error.WriteLine("Warning: --rectify needs the V4 layout model (--layout v4); it has no effect with the chosen model.");
 
+        if (rectify && noVlm)
+            Console.Error.WriteLine("Warning: --rectify only straightens the crops sent to the VLM; it has no effect with --no-vlm.");
+
         var options = new MarkdownExportOptions
         {
             RectifyPages = rectify,
