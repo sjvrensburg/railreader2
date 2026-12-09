@@ -50,7 +50,7 @@ FILMS = {
                   (20.0, 22.3, "The note waits beside the text"),
                   (22.4, 30.0, "Every comment in one pane"),
                   (30.1, 35.0, "Saved into the PDF itself")],
-        zooms=[(7.6, 10.8, 1.5, 0.42, 0.55, "hide"), (30.0, 34.6, 1.6, 0.17, 0.45, "hide")]),
+        zooms=[(7.6, 10.8, 1.5, 0.42, 0.55, "hide"), (12.8, 19.8, 1.4, 0.5, 0.62), (30.0, 34.6, 1.6, 0.17, 0.45, "hide")]),
     "portals": dict(
         take="portals-20261209-151713", title="RailReader2: portals",
         cuts=[(9.6, 24.0), (28.0, 51.0)],
@@ -61,7 +61,7 @@ FILMS = {
                   (31.4, 36.5, "This line cites Figure 1: there it is"),
                   (36.7, 40.2, "Pop it out beside the text"),
                   (40.4, 51.0, "Read on: the figure stays in view")],
-        zooms=[(31.5, 35.8, 1.6, 0.15, 0.45)]),
+        zooms=[]),
 }
 
 
