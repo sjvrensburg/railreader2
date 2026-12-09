@@ -8,13 +8,14 @@
 #   - take the hand off the mouse (the pointer goes to the edge, out of the text);
 #   - read with the keyboard: hold Right to glide along a line; held at the line end, the rail turns
 #     to the next line by itself (Core's 400 ms edge hold), which is the "carriage return";
-#   - hand the reading over to auto-scroll (P), and turn on line focus (F) while it runs.
+#   - hand the reading over to auto-scroll (P), and turn on line focus (F) while it runs;
+#   - try each colour effect (C) on the moving text, then back to normal.
 #
 # Coordinates are for the 1920x1080 session at UI scale 2.25, fit zoom 114% (take a --shot-only
 # picture to check). ZOOM_AT is chosen so the zoom fixes a point just inside the first word: the
 # line start then lands near the left edge at rail zoom. Each notch is x1.09 (Core's HandleZoom:
 # 1 + delta*0.003, delta 30): 26 notches from 114% is about 1070%.
-DURATION=${RR_DEMO_DURATION:-46}
+DURATION=${RR_DEMO_DURATION:-58}
 ZOOM_NOTCHES=${ZOOM_NOTCHES:-26}
 ZOOM_AT=${ZOOM_AT:-"850 591"}
 
@@ -26,7 +27,11 @@ take() {
   step park;    ptr_to 1840 1000 900; pause 1.2
   step read;    hold Right ${READ_MS:-9700}; shot read
   step auto;    key p; pause 10; shot auto
-  step focus;   key f; pause 8; shot focus
+  step focus;   key f; pause 6; shot focus
+  # Colour effects (C cycles through the four effects, then back to normal),
+  # each held long enough to read a few words in it, while auto-scroll keeps going.
+  step colours; for n in 1 2 3 4; do key c; pause 2.8; shot "colour-$n"; done
+                key c; pause 2
   step stop;    key p; pause 2
   step end
 }

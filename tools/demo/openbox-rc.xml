@@ -11,7 +11,7 @@
       <position force="yes"><x>0</x><y>0</y></position></application>
     <!-- The portal pop-out ("RailReader2 — Portal") floats over the side panel's place, full height,
          so the figure stands beside the text being read instead of covering part of the line. -->
-    <application title="RailReader2*Portal"><size><width>548</width><height>920</height></size>
+    <application title="RailReader2*Portal"><size><width>512</width><height>920</height></size>
       <position force="yes"><x>6</x><y>100</y></position></application>
   </applications>
 </openbox_config>
