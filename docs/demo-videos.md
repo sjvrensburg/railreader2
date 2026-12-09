@@ -14,13 +14,19 @@ Made with OpenScreen 2.4.0 on Fedora, X11, against the installed AppImage
 
 ```
 take script ──► run-take.sh ──► a take: video, pointer track, input log        (tools/demo/out/<take>/)
+vo.tsv      ──► make-vo.py   ──► voice-over lines, each checked by Whisper      (out/edit/vo/)
 cards.json  ──► make-cards.py──► title and end cards as short videos            (out/edit/cards/)
 both        ──► build-films.py ► an OpenScreen project per film, and its MP4    (out/edit/)
 the films   ──► make-reel.py ──► the feature reel, cut from the three films     (out/edit/reel.mp4)
+a film + vo ──► mix-vo.py    ──► the narrated film                              (out/edit/<film>-vo.mp4)
 ```
 
-The films are silent, captioned rather than narrated: Rail Narrator's voice-over step (`make-vo.py`)
-was not ported. `build-films.py` takes each film's take, cuts and captions from its `FILMS` table;
+The voice-over is Phonon's British female voice Maeve (Rail Narrator's speech library, through
+`edit/phonon.py`; `RR_DEMO_VO_ENGINE=zonos` uses a ZONOS3-Mini server instead), chosen by ear from an
+audition of every British female voice. `make-vo.py` keeps a take only when Whisper hears it as
+written; `mix-vo.py` holds each line's start in the film, placed against the action it names, and
+refuses overlaps or a line running past the end. The script is dense on purpose: a first version with
+long silences between lines read as dead air. `build-films.py` takes each film's take, cuts and captions from its `FILMS` table;
 `make-reel.py` crossfades segments of the exported films (captions, cursor and zooms included)
 between the reel's own cards, which it sets into the films' frame.
 

@@ -16,14 +16,53 @@ GAP = 0.25   # the least silence between two lines
 
 # (line, start) in film seconds.  rail.mp4: footage = take + 2.3 s, end card from 51.7.
 LINES = {
-    "rail": [("rail-1", 0.6),     # over the title card, into the open paper
-             ("rail-2", 6.2),     # the zoom (take 4.3-6.1)
-             ("rail-3", 11.0),    # Right held from take 9.2
-             ("rail-4", 16.8),    # the line advance at take ~17.3
-             ("rail-5", 21.3),    # P at take 19.1
-             ("rail-6", 31.4),    # F at take 29.2
-             ("rail-7", 37.5),    # C at take 35.3
-             ("rail-8", 52.1)],   # the end card
+    "rail": [("rail-1", 0.4),     # over the title card, into the open paper
+             ("rail-2", 4.9),     # the pointer moves to the text (take 2.6-3.7)
+             ("rail-3", 7.8),     # the zoom lands (take 4.3-6.1)
+             ("rail-4", 11.0),    # Right held from take 9.2
+             ("rail-5", 13.8),    # ends as the line advances (take ~17.3)
+             ("rail-6", 21.3),    # P at take 19.1
+             ("rail-7", 25.6),    # auto-scroll reading on
+             ("rail-8", 31.4),    # F at take 29.2
+             ("rail-9", 37.6),    # C at take 35.3 (high contrast); "high visibility" as it comes on (take 38.2)
+             ("rail-10", 43.5),   # amber (take 41.2)
+             ("rail-11", 46.4),   # inverted (take 44.1)
+             ("rail-12", 49.4),   # back to none (take 47.0)
+             ("rail-13", 52.1)],  # the end card
+    # notes.mp4: footage = take + 2.1 s, end card from 37.1.
+    "notes": [("notes-1", 0.4),   # the title card
+              ("notes-2", 4.3),   # the wheel at take 4.1
+              ("notes-3", 8.3),   # 1 at take 6.5, the drag take 8.2-10.0
+              ("notes-4", 13.6),  # the double-click at take 13.0
+              ("notes-5", 20.8),  # OK at take 18.4, click away at take 21.2
+              ("notes-6", 25.3),  # View > Side Panel > Comments, take 23.8-26.6
+              ("notes-7", 30.6),  # the pane widened at take 28.7
+              ("notes-8", 37.6)], # the end card
+    # portals.mp4: take 9.6-24.0 -> 3.6-18.0 (take - 6.0); take 28.0-51.0 -> 18.0-41.0 (take - 10.0);
+    # end card from 41.0.
+    "portals": [("portals-1", 0.4),    # the title card
+                ("portals-2", 3.6),    # Page Down at take 10.9, 11.7
+                ("portals-3", 7.6),    # the pointer at take 14.2, the zoom at take 16.5
+                ("portals-4", 11.0),   # reading, the figure above
+                ("portals-5", 15.7),
+                ("portals-6", 21.4),   # the citing line, the pin (take 31.4)
+                ("portals-7", 26.5),   # Pop out at take 37.3
+                ("portals-8", 30.2),   # P at take 40.4
+                ("portals-9", 35.8),
+                ("portals-10", 41.5)], # the end card
+    # reel.mp4 (make-reel.py): title 0-4.2, then rail 3.8, rail 12.7, notes 29.5, notes 32.6, notes 37.6,
+    # portals 41.7, end card 55.9.
+    "reel": [("reel-1", 0.4),      # the title card
+             ("reel-2", 4.35),     # the zoom (reel 3.8-5.6)
+             ("reel-3", 8.5),      # Right held (reel 8.7)
+             ("reel-4", 13.0),     # F (reel 13.0)
+             ("reel-5", 19.1),     # C (reel 19.1, 22.0, 25.0, 27.9)
+             ("reel-6", 29.9),     # the drag (reel 30.2-32.0)
+             ("reel-7", 32.9),     # the comment typed
+             ("reel-8", 37.8),     # the Comments pane
+             ("reel-9", 41.95),    # the pin (reel 41.7)
+             ("reel-10", 47.0),    # Pop out (reel 47.6), P (reel 50.7)
+             ("reel-11", 56.1)],   # the end card
 }
 
 
