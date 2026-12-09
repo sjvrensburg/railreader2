@@ -50,7 +50,7 @@ a live API call.
 Carried over from Rail Narrator unchanged in structure: `run-take.sh`, `lib.sh`, `openbox-rc.xml`,
 `export-take.sh`, `osmcp.py`, and (for the edit phase) `make-vo.py`, `make-cards.py`,
 `build-films.py`. The private-session mechanics are the same: `dbus-run-session` (no portal picker),
-`Xvfb :77` 1920×1080 + openbox maximized/undecorated, OpenScreen's editable cursor overlay, input
+a private X display `:77` 1920×1080 + openbox maximized/undecorated, OpenScreen's editable cursor overlay, input
 logged to `input.jsonl` in seconds from "Recording started", cleanup by the take's folder — never by
 name.
 
@@ -66,7 +66,7 @@ RailReader2's own differences, each verified against the code:
    "two voices, never at once" rule goes away: the voice-over can run throughout, and cuts fall
    where the picture allows. Whisper still verifies every voice-over line, and the exported film.
 3. **Startup is seeded, not clicked through.** `config.json` is written before launch
-   (`ui_font_scale` 1.33, dark mode, `rail_reading_line_fraction` 0.33 as the screenshots use,
+   (`ui_font_scale` 2.25, dark mode, `rail_reading_line_fraction` 0.33 as the screenshots use,
    `annotation_author` pre-set so the annotation take never meets the name question), and
    `RR_DISABLE_UPDATES=1` suppresses the one-time update prompt. With the AppImage's bundled Heron
    model and a fresh profile, no model advisory fires. `RR_FRAME_TIMING=1` logs frame times to the
@@ -84,9 +84,26 @@ RailReader2's own differences, each verified against the code:
    one; ours must not). Instrument Serif, Inter and IBM Plex Mono, the same three fonts; headless
    Chrome needs them as files, so `setup-fonts.sh` copies the OFL woff2 files from
    `rail-narrator/site/fonts` into untracked `tools/demo/fonts/`. Logo: `docs/img/logo.png`.
-8. **The app name in voice-over.** Whisper hears "RailReader2" unpredictably; mid-film lines avoid
+8. **The X server is GPU-backed, not Xvfb.** Rail Narrator's Xvfb works for a video player, but
+   RailReader2 under Xvfb gets no GL context and draws pages on Skia's CPU raster path: 20+ ms a
+   frame at rail zoom, ~6 distinct frames a second in auto-scroll — the choppy first takes. A
+   rootful Xwayland inside a headless labwc (`WLR_BACKENDS=headless`, socket in the take folder)
+   gives the app hardware GLX through glamor on the render node with no visible output: measured
+   0 frames over 20 ms and 456 distinct frames of 480 over 8 s of auto-scroll. The application's
+   source is not changed for the films; they show the app as users run it.
+9. **The app name in voice-over.** Whisper hears "RailReader2" unpredictably; mid-film lines avoid
    the name, and the end-card line's heard form is normalized in `make-vo.py`'s `words()` after one
    empirical test.
+
+## Choreography: move like a practised reader
+
+Takes are performed the way someone who reads with the app every day would use it, not as a feature
+tour. Aim before zooming: the pointer goes to where reading starts and the zoom grows around it
+(`zoom_wheel`, one eased motion), so the rail engages on that line with only a small settle — zooming
+into a margin makes the rail yank the view sideways to the text. Then the hand leaves the mouse (the
+pointer goes to the frame's edge) and reading is done from the keyboard: hold Right to glide along a
+line and keep holding through the line end, where the rail turns to the next line by itself; hand
+over to auto-scroll (P) and change display options (F) while it runs, as a reader would.
 
 ## Decisions (approved 2026-12-09)
 
@@ -95,7 +112,7 @@ RailReader2's own differences, each verified against the code:
 | Profile isolation | HOME override now; upstream Core override a possible follow-up |
 | Binary taken | The installed AppImage (what users run) |
 | Third film | Portals (freeze panes the alternate) |
-| Footage look | Dark theme, `ui_font_scale` 1.33; light Folio cards |
+| Footage look | Dark theme, `ui_font_scale` 2.25 at 1920×1080, rail zoom about 1070% (approved 2026-12-09 as 1.5 / 700% on 1280×720 footage — the same look); light Folio cards |
 | VLM | Excluded from the first films |
 | App name in VO | Out of mid-film lines; end-card heard form normalized |
 | Audio plumbing | No `--system-audio`, no null sink |
@@ -117,8 +134,8 @@ a self-contained review page (video and frames embedded) published as an artifac
 ## Order of work
 
 1. Scaffold + one take and its raw preview, to settle the text size, theme, zoom and coordinates —
-   and to measure rendering smoothness under Xvfb's software GL (the tiled GPU-upload path and blur
-   on llvmpipe; fall back to a lower `render_quality` preset or `motion_blur: false` if frames drag).
+   and to measure rendering smoothness (done: Xvfb was choppy, the headless-labwc Xwayland is not;
+   see 8 above).
 2. The remaining takes.
 3. Voice-over and cards (the ZONOS3-Mini speech server must be running; whisper.cpp checks it).
 4. One film end to end, checked and shown, before the others are built to the same pattern.

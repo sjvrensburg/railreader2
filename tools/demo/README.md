@@ -13,7 +13,7 @@ tools/demo/run-take.sh tools/demo/scripts/rail.sh paper.pdf --shot-only   # a pi
 `tools/demo/export-take.sh <take dir> [out.mp4]` renders a take with OpenScreen's cursor, background
 and zooms. `RR_DEMO_QUALITY=medium` (720p) gives a smaller file for a preview.
 
-Needs `Xvfb`, `openbox`, `xdotool`, ImageMagick (`import`), `bc`, OpenScreen 2.4 and the RailReader2
+Needs `labwc`, `wlr-randr` and `Xwayland` (or `Xvfb` as a fallback), `openbox`, `xdotool`, ImageMagick (`import`), `bc`, OpenScreen 2.4 and the RailReader2
 AppImage (`RAILREADER2`, `OPENSCREEN` override the paths). The AppImage bundles the layout model, so
 there is no models setup; the edit phase additionally needs the ZONOS3-Mini speech server,
 whisper.cpp, headless Chrome, ffmpeg and `tools/demo/setup-fonts.sh` (fonts from the sister project).
@@ -37,12 +37,22 @@ matters.
 ## How it is kept apart from the real desktop
 
 - The session runs under its own `dbus-run-session`, so no portal can open a picker on your screen.
+- **The X server is a rootful Xwayland inside a headless labwc** (`WLR_BACKENDS=headless`), with its
+  Wayland socket in the take's own `run/` folder and its own empty labwc config, so nothing appears
+  on a screen and your desktop's labwc config/autostart is not read. Xwayland's glamor renders on
+  the GPU render node, so the app gets hardware GLX and draws exactly as on a desktop (its
+  session.log names the GPU: `[GPU] GL renderer: …`). Under Xvfb it has no GL at all and falls back
+  to Skia's CPU raster path — 20+ ms per frame at rail zoom, about 6 distinct frames a second during
+  auto-scroll, which is what made the first takes choppy. `RR_DEMO_X=xvfb` forces Xvfb; without a
+  usable `/dev/dri/renderD*` (or labwc/Xwayland) it is chosen automatically. The headless output
+  starts at 1280x720 and labwc fits the X screen to it, so `wlr-randr` sets it to 1920x1080 first;
+  the take stops if the X screen is any other size.
 - **The app runs with `HOME` pointed into the take folder** (`rr/home`): Core's `ConfigDir` is
   `$HOME/.config/railreader2` and ignores `XDG_CONFIG_HOME`, so this is what isolates config,
   annotations, portals, the library index and logs. OpenScreen uses throwaway XDG profiles inside
   the take folder. Neither your settings nor your recordings are read or written.
 - `RR_DISABLE_UPDATES=1` keeps the update prompt and checks away; the seeded `config.json` sets the
-  take's look (dark, UI scale 1.33, reading line at 0.33) and the annotation author name.
+  take's look (dark, UI scale 2.25, reading line at 0.33) and the annotation author name.
 - Cleanup finds the application by the take's own folder, never by name: the reader may be running
   their own copy.
 
@@ -50,12 +60,12 @@ matters.
 
 A script sets `DURATION` (seconds, fixed up front: OpenScreen's CLI records for a set time) and
 defines `take()`, using `pause`, `step NAME`, `ptr_to X Y [ms]`, `click_at X Y`, `click`,
-`wheel down|up N`, `key KEYSYM`, `hold KEYSYM MS`, `typing TEXT` and `shot NAME` (`lib.sh`). Key
+`wheel down|up N`, `zoom_wheel up|down N [MS]` (one smooth zoom of N notches, via `xwheel.py`), `key KEYSYM`, `hold KEYSYM MS`, `typing TEXT` and `shot NAME` (`lib.sh`). Key
 names are X keysyms (`Control_L+e`, not `ctrl+e`). Plain wheel zooms (single-page mode); past
 `rail_zoom_threshold` (3×) the rail engages. Zoom is a parameter (`ZOOM_NOTCHES`): the right
 magnification depends on the paper's column width — calibrate it with the shots.
 
-Environment knobs: `RR_DEMO_UI_SCALE` (1.33), `RR_DEMO_DARK` (true), `RR_DEMO_LINE_FRACTION` (0.33),
+Environment knobs: `RR_DEMO_X` (auto | xwayland | xvfb), `RR_DEMO_UI_SCALE` (2.25), `RR_DEMO_DARK` (true), `RR_DEMO_LINE_FRACTION` (0.33),
 `RR_DEMO_AUTHOR` (Stefan), `RR_DEMO_RENDER_QUALITY` (2 = High), `RR_DEMO_SETTINGS` (extra
 `config.json` fields, e.g. `'"motion_blur": false'`), `RR_DEMO_CURSOR_SIZE` (1.1), `LOAD_WAIT` (8 s),
 `RR_DEMO_DISPLAY` (77), `RR_DEMO_EXPORT_DISPLAY` (78).

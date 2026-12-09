@@ -44,7 +44,34 @@ trap cleanup EXIT
 # shellcheck disable=SC1090
 . "$SCRIPT"        # defines DURATION and take()
 
-Xvfb :$D -screen 0 1920x1080x24 -nolisten tcp & PIDS="$PIDS $!"; sleep 1.5
+# The X server. Xvfb has no DRI3, so every client gets llvmpipe or (Avalonia) the CPU raster path:
+# at rail zoom the page draw alone is 20+ ms a frame, and the take is choppy. The default instead runs
+# a rootful Xwayland inside a headless labwc: Xwayland's glamor renders on the GPU's render node and
+# hands its clients hardware GLX, so the app draws exactly as on a desktop. Nothing is shown on any
+# screen; labwc's socket lives in the take's own runtime folder. RR_DEMO_X=xvfb forces the old way.
+X_BACKEND=${RR_DEMO_X:-auto}
+if [ "$X_BACKEND" = auto ]; then
+  X_BACKEND=xvfb
+  for n in /dev/dri/renderD*; do [ -r "$n" ] && [ -w "$n" ] && command -v labwc >/dev/null && command -v wlr-randr >/dev/null && command -v Xwayland >/dev/null && { X_BACKEND=xwayland; RENDER_NODE=$n; break; }; done
+fi
+if [ "$X_BACKEND" = xwayland ]; then
+  RUN=$TAKE_DIR/run; mkdir -p "$RUN/labwc"; chmod 700 "$RUN"
+  env -u WAYLAND_DISPLAY -u DISPLAY XDG_RUNTIME_DIR="$RUN" WLR_BACKENDS=headless WLR_RENDERER=gles2 \
+    WLR_RENDER_DRM_DEVICE="${RENDER_NODE:-/dev/dri/renderD128}" WLR_LIBINPUT_NO_DEVICES=1 \
+    labwc -C "$RUN/labwc" > "$TAKE_DIR/labwc.log" 2>&1 & PIDS="$PIDS $!"
+  for _ in $(seq 1 50); do WSOCK=$(ls "$RUN" | grep -E '^wayland-[0-9]+$' | head -1); [ -n "$WSOCK" ] && break; sleep 0.1; done
+  [ -n "$WSOCK" ] || { echo "labwc did not start (see $TAKE_DIR/labwc.log)" >&2; exit 1; }
+  # The headless output starts at 1280x720, and labwc fits the rootful Xwayland window (and so the X
+  # screen) to it: set the output to the take's size first.
+  WAYLAND_DISPLAY="$RUN/$WSOCK" wlr-randr --output HEADLESS-1 --custom-mode 1920x1080
+  env -u DISPLAY WAYLAND_DISPLAY="$RUN/$WSOCK" Xwayland :$D -geometry 1920x1080 -nolisten tcp \
+    > "$TAKE_DIR/xwayland.log" 2>&1 & PIDS="$PIDS $!"; sleep 1.5
+else
+  Xvfb :$D -screen 0 1920x1080x24 -nolisten tcp & PIDS="$PIDS $!"; sleep 1.5
+fi
+GEOM=$(xdotool getdisplaygeometry 2>/dev/null)
+echo "X server: $X_BACKEND ($GEOM)"
+[ "$GEOM" = "1920 1080" ] || { echo "the X screen is '$GEOM', not 1920x1080" >&2; exit 1; }
 openbox --config-file "$HERE/openbox-rc.xml" & PIDS="$PIDS $!"; sleep 1
 
 cp "$PDF" "$TAKE_DIR/docs/"; DOC=$TAKE_DIR/docs/$(basename "$PDF")
@@ -54,20 +81,20 @@ cp "$PDF" "$TAKE_DIR/docs/"; DOC=$TAKE_DIR/docs/$(basename "$PDF")
 # no first-run prompt appears. The AppImage bundles the layout model ($APPDIR/models).
 CFG="$TAKE_DIR/rr/home/.config/railreader2"; mkdir -p "$CFG"
 cat > "$CFG/config.json" <<JSON
-{"ui_font_scale": ${RR_DEMO_UI_SCALE:-1.33}, "dark_mode": ${RR_DEMO_DARK:-true},
+{"ui_font_scale": ${RR_DEMO_UI_SCALE:-2.25}, "dark_mode": ${RR_DEMO_DARK:-true},
  "rail_reading_line_fraction": ${RR_DEMO_LINE_FRACTION:-0.33},
  "annotation_author": "${RR_DEMO_AUTHOR:-Stefan}", "render_quality": ${RR_DEMO_RENDER_QUALITY:-2}${RR_DEMO_SETTINGS:+, $RR_DEMO_SETTINGS}}
 JSON
 rr_env() { env HOME="$TAKE_DIR/rr/home" XDG_CACHE_HOME="$CACHE" RR_DISABLE_UPDATES=1 RR_FRAME_TIMING=1 "$@"; }
 
-setsid bash -c "exec env HOME='$TAKE_DIR/rr/home' XDG_CACHE_HOME='$CACHE' RR_DISABLE_UPDATES=1 RR_FRAME_TIMING=1 '$RAILREADER2' '$DOC'" > "$TAKE_DIR/rn.log" 2>&1 &
+setsid bash -c "exec env -u WAYLAND_DISPLAY HOME='$TAKE_DIR/rr/home' XDG_CACHE_HOME='$CACHE' RR_DISABLE_UPDATES=1 RR_FRAME_TIMING=1 '$RAILREADER2' '$DOC'" > "$TAKE_DIR/rn.log" 2>&1 &
 for _ in $(seq 1 60); do xdotool search --name "railreader2" >/dev/null 2>&1 && break; sleep 0.5; done
 sleep "${LOAD_WAIT:-8}"
 xdotool mousemove 960 540
 
 if [ "$MODE" = --shot-only ]; then import -window root "$TAKE_DIR/calibrate.png"; echo "$TAKE_DIR/calibrate.png"; exit 0; fi
 
-( export XDG_CONFIG_HOME="$TAKE_DIR/os/c" XDG_CACHE_HOME="$TAKE_DIR/os/s" XDG_DATA_HOME="$TAKE_DIR/os/d"
+( unset WAYLAND_DISPLAY; export XDG_CONFIG_HOME="$TAKE_DIR/os/c" XDG_CACHE_HOME="$TAKE_DIR/os/s" XDG_DATA_HOME="$TAKE_DIR/os/d"
   timeout $((DURATION+60)) "$OPENSCREEN" record --duration "$DURATION" --project "$TAKE_DIR/take.openscreen" --json > "$TAKE_DIR/rec.out" 2>&1 ) &
 REC=$!
 until grep -q "Recording started" "$TAKE_DIR/rec.out" 2>/dev/null; do sleep 0.05; done
@@ -85,7 +112,7 @@ p=sys.argv[1]; d=json.load(open(p)); d['editor']['cursorSize']=float(sys.argv[2]
 json.dump(d,open(p,'w'),indent=1)" "$TAKE_DIR/take.openscreen" "${RR_DEMO_CURSOR_SIZE:-1.1}"
 cp "$CFG/session.log" "$TAKE_DIR/" 2>/dev/null
 cat > "$TAKE_DIR/manifest.json" <<JSON
-{"script":"$NAME","document":"$(basename "$PDF")","duration_s":$DURATION,"display":"1920x1080",
+{"script":"$NAME","document":"$(basename "$PDF")","duration_s":$DURATION,"display":"1920x1080","x_server":"$X_BACKEND",
  "t0_unix":$T0,"t0_utc":"$WALL0","recorder":"openscreen-$(rpm -q --qf %{VERSION} openscreen 2>/dev/null)",
  "note":"input.jsonl 't' is seconds after the recorder logged 'Recording started'; expect up to ~0.1 s skew to the first video frame"}
 JSON

@@ -32,6 +32,14 @@ wheel()  { # wheel down|up COUNT
   for i in $(seq 1 $2); do xdotool click $b; sleep 0.12; done
   jlog "\"ev\":\"wheel\",\"dir\":\"$1\",\"count\":$2"
 }
+# zoom_wheel up|down COUNT [MS]: one smooth zoom of COUNT wheel notches over about MS (default 1600).
+# Plain `wheel` spaces notches ~220 ms apart (xdotool's start-up per click), longer than Core's 180 ms
+# zoom tween, so the zoom moves in visible pulses. xwheel.py sends them through XTest from one process
+# with an ease-in-out spacing (~70 ms mid-zoom, ~110 ms at the ends), so the tweens chain into one continuous zoom.
+zoom_wheel() {
+  python3 -I "$HERE/xwheel.py" "$1" "$2" "${3:-1600}"
+  jlog "\"ev\":\"wheel\",\"dir\":\"$1\",\"count\":$2,\"ms\":${3:-1600}"
+}
 key()    { xdotool key "$1"; jlog "\"ev\":\"key\",\"key\":\"$1\""; }
 # hold KEYSYM MS: press and hold, then release — RailReader2's hold-to-scroll along a rail line.
 hold()   { xdotool keydown "$1"; sleep "$(echo "$2 / 1000" | bc -l)"; xdotool keyup "$1"
