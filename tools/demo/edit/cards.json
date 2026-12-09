@@ -3,7 +3,7 @@
  "notes-title": {"seconds": 3.4, "headline": "Mark it up <em>as you read</em>.", "footer": "Highlights and comments, saved into the PDF"},
  "portals-title": {"seconds": 3.6, "headline": "The figure <em>comes to you</em>.", "footer": "Portals keep what the text cites in view"},
  "reel-title": {"seconds": 4.2, "size": 140, "headline": "Read papers the way they <em>deserve</em> to be read.", "footer": "A PDF viewer for high-magnification reading"},
- "rail-end": {"seconds": 5.2, "size": 130, "headline": "Zoom in. <em>Stay on the line.</em>", "footer": "Free and open source (MIT) <b>·</b> Linux and Windows <b>·</b> <span class=\"url\">sjvrensburg.github.io/railreader2</span>"},
+ "rail-end": {"seconds": 6.2, "size": 130, "headline": "Zoom in. <em>Stay on the line.</em>", "footer": "Free and open source (MIT) <b>·</b> Linux and Windows <b>·</b> <span class=\"url\">sjvrensburg.github.io/railreader2</span>"},
  "notes-end": {"seconds": 5.2, "size": 130, "headline": "Your notes, <em>inside the paper</em>.", "footer": "Free and open source (MIT) <b>·</b> Linux and Windows <b>·</b> <span class=\"url\">sjvrensburg.github.io/railreader2</span>"},
  "portals-end": {"seconds": 5.2, "size": 130, "headline": "Never lose <em>the figure</em> again.", "footer": "Free and open source (MIT) <b>·</b> Linux and Windows <b>·</b> <span class=\"url\">sjvrensburg.github.io/railreader2</span>"},
  "reel-end": {"seconds": 5.6, "size": 130, "headline": "RailReader2. <em>Read closer.</em>", "footer": "Free and open source (MIT) <b>·</b> Linux and Windows <b>·</b> <span class=\"url\">sjvrensburg.github.io/railreader2</span>"}
