@@ -1,7 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Every window fills the display with no title bar, so the recording is the application only. -->
+<!-- Every window has no title bar, so the recording is the application only. Dialogs (a note's
+     comment, passwords) are type normal with WM_TRANSIENT_FOR, so they are told apart by title: they
+     keep their own size, centred low (below the text being annotated), while the main window (title "railreader2") fills the display.
+     Later entries override earlier ones. -->
 <openbox_config xmlns="http://openbox.org/3.4/rc">
   <applications>
-    <application class="*"><decor>no</decor><maximized>yes</maximized></application>
+    <application class="*"><decor>no</decor>
+      <position force="yes"><x>center</x><y>700</y></position></application>
+    <application title="railreader2*"><maximized>yes</maximized>
+      <position force="yes"><x>0</x><y>0</y></position></application>
   </applications>
 </openbox_config>

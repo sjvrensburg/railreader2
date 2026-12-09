@@ -50,7 +50,7 @@ a live API call.
 Carried over from Rail Narrator unchanged in structure: `run-take.sh`, `lib.sh`, `openbox-rc.xml`,
 `export-take.sh`, `osmcp.py`, and (for the edit phase) `make-vo.py`, `make-cards.py`,
 `build-films.py`. The private-session mechanics are the same: `dbus-run-session` (no portal picker),
-a private X display `:77` 1920×1080 + openbox maximized/undecorated, OpenScreen's editable cursor overlay, input
+a private X display `:77` 1920×1080 + openbox (undecorated; the main window maximized, dialogs at their own size, centred low), OpenScreen's editable cursor overlay, input
 logged to `input.jsonl` in seconds from "Recording started", cleanup by the take's folder — never by
 name.
 

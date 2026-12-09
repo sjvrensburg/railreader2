@@ -59,7 +59,7 @@ matters.
 ## Writing a script
 
 A script sets `DURATION` (seconds, fixed up front: OpenScreen's CLI records for a set time) and
-defines `take()`, using `pause`, `step NAME`, `ptr_to X Y [ms]`, `click_at X Y`, `click`,
+defines `take()`, using `pause`, `step NAME`, `ptr_to X Y [ms]`, `click_at X Y`, `click`, `dblclick`, `drag X1 Y1 X2 Y2 [MS]`,
 `wheel down|up N`, `zoom_wheel up|down N [MS]` (one smooth zoom of N notches, via `xwheel.py`), `key KEYSYM`, `hold KEYSYM MS`, `typing TEXT` and `shot NAME` (`lib.sh`). Key
 names are X keysyms (`Control_L+e`, not `ctrl+e`). Plain wheel zooms (single-page mode); past
 `rail_zoom_threshold` (3×) the rail engages. Zoom is a parameter (`ZOOM_NOTCHES`): the right

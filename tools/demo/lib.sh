@@ -40,9 +40,18 @@ zoom_wheel() {
   python3 -I "$HERE/xwheel.py" "$1" "$2" "${3:-1600}"
   jlog "\"ev\":\"wheel\",\"dir\":\"$1\",\"count\":$2,\"ms\":${3:-1600}"
 }
+# drag X1 Y1 X2 Y2 [MS]: move to X1 Y1, press, glide to X2 Y2 over MS (default 900), release. A
+# highlight drag in annotation mode, at a reader's pace.
+drag() {
+  ptr_to "$1" "$2" 600; pause 0.25
+  xdotool mousedown 1; jlog "\"ev\":\"down\",\"x\":$PX,\"y\":$PY,\"button\":1"
+  ptr_to "$3" "$4" "${5:-900}"; pause 0.15
+  xdotool mouseup 1;   jlog "\"ev\":\"up\",\"x\":$PX,\"y\":$PY,\"button\":1"
+}
+dblclick() { xdotool click --repeat 2 --delay 90 1; jlog "\"ev\":\"dblclick\",\"x\":$PX,\"y\":$PY"; }
 key()    { xdotool key "$1"; jlog "\"ev\":\"key\",\"key\":\"$1\""; }
 # hold KEYSYM MS: press and hold, then release — RailReader2's hold-to-scroll along a rail line.
 hold()   { xdotool keydown "$1"; sleep "$(echo "$2 / 1000" | bc -l)"; xdotool keyup "$1"
            jlog "\"ev\":\"hold\",\"key\":\"$1\",\"ms\":$2"; }
-typing() { xdotool type --delay 90 "$1"; jlog "\"ev\":\"type\",\"chars\":${#1}"; }
+typing() { xdotool key --clearmodifiers shift; xdotool type --delay 90 "$1"; jlog "\"ev\":\"type\",\"chars\":${#1}"; }
 shot()   { import -window root "$TAKE_DIR/$1.png"; jlog "\"ev\":\"shot\",\"file\":\"$1.png\""; }
