@@ -1,0 +1,5 @@
+out/
+cache/
+fonts/
+docs/*.pdf
+__pycache__/
