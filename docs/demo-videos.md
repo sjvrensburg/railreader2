@@ -14,10 +14,15 @@ Made with OpenScreen 2.4.0 on Fedora, X11, against the installed AppImage
 
 ```
 take script ──► run-take.sh ──► a take: video, pointer track, input log        (tools/demo/out/<take>/)
-vo.tsv      ──► make-vo.py   ──► voice-over lines, each checked by Whisper      (out/edit/vo/)
 cards.json  ──► make-cards.py──► title and end cards as short videos            (out/edit/cards/)
-all three   ──► build-films.py ► an OpenScreen project per film, and its MP4    (out/edit/)
+both        ──► build-films.py ► an OpenScreen project per film, and its MP4    (out/edit/)
+the films   ──► make-reel.py ──► the feature reel, cut from the three films     (out/edit/reel.mp4)
 ```
+
+The films are silent, captioned rather than narrated: Rail Narrator's voice-over step (`make-vo.py`)
+was not ported. `build-films.py` takes each film's take, cuts and captions from its `FILMS` table;
+`make-reel.py` crossfades segments of the exported films (captions, cursor and zooms included)
+between the reel's own cards, which it sets into the films' frame.
 
 Two decisions carry most of the result (both inherited from Rail Narrator):
 
@@ -48,7 +53,7 @@ a live API call.
 ## What was ported, and what is RailReader2's own
 
 Carried over from Rail Narrator unchanged in structure: `run-take.sh`, `lib.sh`, `openbox-rc.xml`,
-`export-take.sh`, `osmcp.py`, and (for the edit phase) `make-vo.py`, `make-cards.py`,
+`export-take.sh`, `osmcp.py`, and (for the edit phase) `make-cards.py`, `make-reel.py`,
 `build-films.py`. The private-session mechanics are the same: `dbus-run-session` (no portal picker),
 a private X display `:77` 1920×1080 + openbox (undecorated; the main window maximized, dialogs at their own size, centred low), OpenScreen's editable cursor overlay, input
 logged to `input.jsonl` in seconds from "Recording started", cleanup by the take's folder — never by

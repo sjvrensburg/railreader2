@@ -15,8 +15,8 @@ and zooms. `RR_DEMO_QUALITY=medium` (720p) gives a smaller file for a preview.
 
 Needs `labwc`, `wlr-randr` and `Xwayland` (or `Xvfb` as a fallback), `openbox`, `xdotool`, ImageMagick (`import`), `bc`, OpenScreen 2.4 and the RailReader2
 AppImage (`RAILREADER2`, `OPENSCREEN` override the paths). The AppImage bundles the layout model, so
-there is no models setup; the edit phase additionally needs the ZONOS3-Mini speech server,
-whisper.cpp, headless Chrome, ffmpeg and `tools/demo/setup-fonts.sh` (fonts from the sister project).
+there is no models setup; the edit phase (`edit/`: `make-cards.py`, `build-films.py`, `make-reel.py`) additionally needs
+headless Chrome, ffmpeg, ImageMagick and `tools/demo/setup-fonts.sh` (fonts from the sister project).
 
 ## What a take is
 
