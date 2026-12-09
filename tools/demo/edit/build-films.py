@@ -31,13 +31,13 @@ CREDIT = dict(fontSize=20, fontFamily="Inter", bold=False, color="#13120f", back
 FILMS = {
     "rail": dict(
         take="rail-20261209-151544", title="RailReader2: rail reading",
-        cuts=[(1.3, 24.0), (28.9, 32.6), (35.1, 49.4)],
+        cuts=[(1.3, 49.4)],
         captions=[(1.5, 4.2, "Open a paper. Point at where you’ll read."),
                   (4.3, 7.9, "Zoom in: the rail locks onto that line"),
                   (8.0, 13.6, "Hold → to glide along the line"),
                   (13.7, 19.0, "…and on to the next one, by itself"),
-                  (19.1, 24.0, "P: auto-scroll reads on at your pace"),
-                  (28.9, 32.6, "F: line focus dims the rest"),
+                  (19.1, 28.8, "P: auto-scroll reads on at your pace"),
+                  (28.9, 35.0, "F: line focus dims the rest"),
                   (35.2, 47.0, "C: colour effects for tired eyes"),
                   (47.1, 49.4, "…and back again")],
         zooms=[]),
@@ -50,7 +50,7 @@ FILMS = {
                   (20.0, 22.3, "The note waits beside the text"),
                   (22.4, 30.0, "Every comment in one pane"),
                   (30.1, 35.0, "Saved into the PDF itself")],
-        zooms=[(7.6, 10.8, 1.5, 0.42, 0.55, "hide"), (12.8, 19.8, 1.4, 0.5, 0.62), (30.0, 34.6, 1.6, 0.17, 0.45, "hide")]),
+        zooms=[(7.6, 10.8, 1.5, 0.42, 0.55, "hide"), (30.0, 34.6, 1.6, 0.17, 0.45, "hide")]),
     "portals": dict(
         take="portals-20261209-151713", title="RailReader2: portals",
         cuts=[(9.6, 24.0), (28.0, 51.0)],

@@ -21,8 +21,7 @@ INNER_X, INNER_Y, INNER_W, INNER_H, RADIUS = 138, 78, 1643, 924, 22
 # (film, start, end) in film seconds; each starts with its caption on screen.
 SEGMENTS = [
     ("rail", 6.6, 15.9),      # zoom in, the rail locks on, hold → to glide
-    ("rail", 26.3, 30.0),     # F: line focus
-    ("rail", 30.1, 41.6),     # C: colour effects
+    ("rail", 31.2, 48.4),     # F: line focus, then C: colour effects (one stretch: no jump)
     ("notes", 9.6, 13.1),     # drag to highlight
     ("notes", 16.6, 22.0),    # comment it
     ("notes", 32.2, 36.7),    # every comment in one pane, saved into the PDF
