@@ -16,22 +16,22 @@
         </DockPanel>
 
         <!-- Automatic pinning toggle: reading a line that mentions "Figure N" / "Table N" shows it. -->
-        <CheckBox DockPanel.Dock="Top" Margin="8,0,8,2" FontSize="12"
+        <CheckBox DockPanel.Dock="Top" Margin="8,0,8,2" FontSize="{Binding $parent[UserControl].FontSize, Converter={x:Static v:RelativeFontSizeConverter.Instance}, ConverterParameter=12}"
                   IsChecked="{Binding AutoPinPortals}"
                   Content="Auto-pin referenced figures &amp; tables"
                   ToolTip.Tip="While rail-reading, automatically show the figure or table the current line refers to (e.g. “see Figure 3”) — no manual link needed." />
 
-        <CheckBox DockPanel.Dock="Top" Margin="8,0,8,2" FontSize="12"
+        <CheckBox DockPanel.Dock="Top" Margin="8,0,8,2" FontSize="{Binding $parent[UserControl].FontSize, Converter={x:Static v:RelativeFontSizeConverter.Instance}, ConverterParameter=12}"
                   IsChecked="{Binding AutoPinStatements}"
                   Content="Auto-pin theorems, definitions &amp; examples"
                   ToolTip.Tip="While rail-reading, automatically show the numbered statement the current line refers to (e.g. “by Theorem 2”, “see Def. 3”). Shows nothing when the match is unclear." />
 
-        <CheckBox DockPanel.Dock="Top" Margin="8,0,8,2" FontSize="12"
+        <CheckBox DockPanel.Dock="Top" Margin="8,0,8,2" FontSize="{Binding $parent[UserControl].FontSize, Converter={x:Static v:RelativeFontSizeConverter.Instance}, ConverterParameter=12}"
                   IsChecked="{Binding AutoPinEquations}"
                   Content="Auto-pin numbered equations"
                   ToolTip.Tip="While rail-reading, automatically show the numbered display equation the current line refers to (e.g. “Equation 3.2”, “from (4)”). Shows nothing when the number is unclear." />
 
-        <CheckBox DockPanel.Dock="Top" Margin="8,0,8,2" FontSize="12"
+        <CheckBox DockPanel.Dock="Top" Margin="8,0,8,2" FontSize="{Binding $parent[UserControl].FontSize, Converter={x:Static v:RelativeFontSizeConverter.Instance}, ConverterParameter=12}"
                   IsChecked="{Binding AutoPinCitations}"
                   Content="Auto-pin cited references"
                   ToolTip.Tip="While rail-reading, automatically show the reference-list entry the current line cites (e.g. “[12]”, “Smith et al. (2019)”). Shows nothing when the citation matches no entry or more than one." />
@@ -57,14 +57,14 @@
                                     <StackPanel Orientation="Horizontal" Spacing="4"
                                                 DockPanel.Dock="Right" HorizontalAlignment="Right">
                                         <Button Content="Go to source" Click="OnGoToSourceClick"
-                                                FontSize="11" Padding="6,2" />
+                                                FontSize="{Binding $parent[UserControl].FontSize, Converter={x:Static v:RelativeFontSizeConverter.Instance}, ConverterParameter=11}" Padding="6,2" />
                                         <Button Content="Delete" Click="OnDeleteClick"
-                                                FontSize="11" Padding="6,2" />
+                                                FontSize="{Binding $parent[UserControl].FontSize, Converter={x:Static v:RelativeFontSizeConverter.Instance}, ConverterParameter=11}" Padding="6,2" />
                                     </StackPanel>
-                                    <TextBlock Text="{Binding SourceText}" FontSize="11" Opacity="0.6"
+                                    <TextBlock Text="{Binding SourceText}" FontSize="{Binding $parent[UserControl].FontSize, Converter={x:Static v:RelativeFontSizeConverter.Instance}, ConverterParameter=11}" Opacity="0.6"
                                                VerticalAlignment="Center" />
                                 </DockPanel>
-                                <TextBlock Text="{Binding TargetText}" FontSize="11" Opacity="0.5" />
+                                <TextBlock Text="{Binding TargetText}" FontSize="{Binding $parent[UserControl].FontSize, Converter={x:Static v:RelativeFontSizeConverter.Instance}, ConverterParameter=11}" Opacity="0.5" />
                             </StackPanel>
                         </Border>
                     </DataTemplate>
@@ -86,7 +86,7 @@
                             Background="#99000000" Padding="6,3"
                             IsVisible="{Binding ActivePortalLabel, Converter={x:Static conv:ObjectConverters.IsNotNull}}">
                         <TextBlock Text="{Binding ActivePortalLabel}" Foreground="White"
-                                   FontSize="12" FontWeight="SemiBold"
+                                   FontSize="{Binding $parent[UserControl].FontSize, Converter={x:Static v:RelativeFontSizeConverter.Instance}, ConverterParameter=12}" FontWeight="SemiBold"
                                    TextTrimming="CharacterEllipsis" />
                     </Border>
                     <TextBlock Text="{Binding PortalHint}"

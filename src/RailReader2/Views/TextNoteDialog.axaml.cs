@@ -25,6 +25,19 @@ public partial class TextNoteDialog : Window
         NoteTextBox.Text = existingText;
     }
 
+    // Size follows the UI font scale (420x260 at the 14-pt base), so the status line never truncates.
+    protected override void OnPropertyChanged(Avalonia.AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        if (change.Property == FontSizeProperty && change.NewValue is double fs && fs > 0)
+        {
+            Width = fs * 30;
+            Height = fs * 18.6;
+            MinWidth = fs * 21.4;
+            MinHeight = fs * 12.9;
+        }
+    }
+
     private void UpdateSpellingStatus()
     {
         var service = SpellCheckService.Shared;
