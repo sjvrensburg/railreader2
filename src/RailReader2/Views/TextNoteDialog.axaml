@@ -2,8 +2,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="RailReader2.Views.TextNoteDialog"
         Title="Text Note"
-        Width="420" Height="260"
-        MinWidth="300" MinHeight="180"
+        Width="420" Height="260" MinWidth="300" MinHeight="180"
         WindowStartupLocation="CenterOwner"
         CanResize="True">
     <DockPanel Margin="16">

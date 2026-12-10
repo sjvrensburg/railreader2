@@ -3,7 +3,7 @@
              xmlns:vm="using:RailReader2.ViewModels"
              x:Class="RailReader2.Views.MenuBarView"
              x:DataType="vm:MainWindowViewModel">
-    <Menu>
+    <Menu Height="NaN">
         <MenuItem Header="_File">
             <MenuItem Header="_Open..." InputGesture="Ctrl+O" Command="{Binding OpenFileCommand}" />
             <MenuItem Header="_Duplicate Tab" Command="{Binding DuplicateTabCommand}" IsEnabled="{Binding HasDocument}" />
