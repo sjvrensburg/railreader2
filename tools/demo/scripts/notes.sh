@@ -6,13 +6,14 @@
 # open the Comments pane to see the note listed with its author. Notes are saved into the PDF itself.
 #
 # Coordinates are for the 1920x1080 session at UI scale 2.25 after 9 notches at (960, 640): about
-# 247%, the abstract filling the middle of the frame. The comment dialog opens 760x360, centred at
-# y=640 (see openbox-rc.xml), so its OK is at OK_AT and it never covers the highlight. The side
+# 247%, the abstract filling the middle of the frame. The comment dialog sizes itself from the UI
+# font (945x586 at 2.25) and stands at the top (see openbox-rc.xml), ending just above the highlight;
+# its OK is at OK_AT. The side
 # panel opens 220 wide (not remembered between runs), its splitter at x=223; the reader widens it.
 # The note's popup is shown while the dialog has just closed, with the pane shut: with the pane open
 # the page is wider than the view, and the popup (drawn right of the highlight) would be cut off.
 DURATION=${RR_DEMO_DURATION:-38}
-OK_AT=${OK_AT:-"1154 958"}   # the dialog's OK button
+OK_AT=${OK_AT:-"1247 547"}   # the dialog's OK button
 
 take() {
   pause 1.5

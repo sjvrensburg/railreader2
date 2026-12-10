@@ -36,7 +36,7 @@ RAMP = 0.5   # seconds a zoom takes to go in, and to come back out
 # cx, cy is the point of the window (0-1) the zoom centres on, as far as the window's edges allow.
 FILMS = {
     "rail": dict(
-        take="rail-20261209-151544", title="RailReader2: rail reading",
+        take="rail-20261210-105726", title="RailReader2: rail reading",
         cuts=[(1.3, "stop+0.35")],
         captions=[("open", "zoom-0.1", "Open a paper. Point at where you’ll read."),
                   ("zoom", "read-1.3", "Zoom in: the rail locks onto that line"),
@@ -51,7 +51,7 @@ FILMS = {
                   ("key:c:5-0.1", "stop+0.35", "…and back again")],
         zooms=[]),
     "notes": dict(
-        take="notes-20261210-094648", title="RailReader2: notes and highlights",
+        take="notes-20261210-105303", title="RailReader2: notes and highlights",
         # The second cut skips the Comments pane as it opens, 220 px wide with its text cut short, and
         # the drag that widens it: the film goes from the menu item straight to the pane at a usable width.
         cuts=[(1.3, "click:4-0.05"), ("up:2+0.25", 37.4)],
@@ -63,10 +63,10 @@ FILMS = {
                   ("up:2+0.25", "up:2+0.9", "Every comment in one pane"),
                   ("up:2+1.0", 37.4, "Saved into the PDF itself")],
         zooms=[("highlight+0.3", "browse-0.2", 1.5, 0.42, 0.56),     # the drag
-               ("dblclick+0.3", "click:1+1.5", 1.4, 0.58, 0.68),     # the comment typed, then shown
+               ("dblclick+0.3", "click:1+1.5", 1.4, 0.58, 0.36),     # the comment typed (dialog at the top), then shown
                ("up:2+1.3", 37.0, 1.6, 0.17, 0.45)]),                # the note in the Comments pane
     "portals": dict(
-        take="portals-20261209-151713", title="RailReader2: portals",
+        take="portals-20261210-105603", title="RailReader2: portals",
         # The film opens on Section 3 with the Portals pane already open (the take's first 12 s open
         # the pane and turn the pages); the second cut skips four seconds of plain reading.
         cuts=[("zoom-0.9", "read+4.9"), ("read+8.9", "auto+10.6")],
