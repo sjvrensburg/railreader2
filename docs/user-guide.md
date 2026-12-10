@@ -192,6 +192,8 @@ Quarter-turn the whole displayed page — useful for sideways scans or a wide ta
 
 In rail mode, if the current line lands on a block that's sideways relative to the page's rotation, a one-time toast points you at `U` ("Rotate to Read Block") — pressing it rotates the whole page just enough to make that block upright and re-runs layout analysis on it, so you get real per-line detection instead of guessed geometry. Press `U` again once it's upright to reset rotation back to 0. A status bar badge shows the current rotation (e.g. "Rotated 90°") with a one-click reset button.
 
+With the **PP-DocLayoutV4** layout model you don't have to wait for rail: when a page you open reads as turned on its side (a scan fed in sideways, say), a toast offers to **rotate the view** the right way — once per page. Pages with an upright text layer are never offered a turn. The other layout models don't predict page orientation, so they don't show this.
+
 **Annotations can't be authored while rotated** — the toolbar's Annotate button is greyed out and existing annotations aren't shown, because their stored geometry is always in the page's unrotated frame. Rotate back to 0° to see and edit them again.
 
 ---
