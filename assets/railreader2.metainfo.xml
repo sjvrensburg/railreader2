@@ -103,6 +103,9 @@
   <content_rating type="oars-1.1" />
 
   <releases>
+    <release version="3.95.0.0" date="2026-12-10">
+      <description><p>A page that PP-DocLayoutV4 reads as turned a quarter, such as a sideways phone photo, now gets a one-time offer to rotate the view, even before you start rail reading. At a large interface size, the menu bar is no longer cut off at the bottom, the note and comment dialog grows with the text so its spelling status is readable, and the Comments and Portals panes scale their buttons and labels with everything else.</p></description>
+    </release>
     <release version="3.94.0.0" date="2026-12-04">
       <description><p>Uses the page geometry that PP-DocLayoutV4 reads. A sideways scan with no text layer is now recognised as sideways, so the toast and the U key offer to rotate it, and scanned pages that are turned a quarter are read upright, so their text comes out in reading order for search, selection and notes. Readers on the first PP-DocLayoutV4 INT8 model are offered the improved one, which also detects tilted pages. The command-line Markdown export gains --rectify, which straightens each block's picture before the vision model sees it.</p></description>
     </release>
