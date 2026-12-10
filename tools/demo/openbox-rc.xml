@@ -7,6 +7,10 @@
   <applications>
     <application class="*"><decor>no</decor>
       <position force="yes"><x>center</x><y>700</y></position></application>
+    <!-- A note's comment dialog is 420x260 whatever the UI scale, so at 2.25 its spelling status is cut
+         short ("No spelli…"). Give it room for its text. -->
+    <application title="Comment on*"><size><width>760</width><height>360</height></size>
+      <position force="yes"><x>center</x><y>640</y></position></application>
     <application title="railreader2*"><maximized>yes</maximized>
       <position force="yes"><x>0</x><y>0</y></position></application>
     <!-- The portal pop-out ("RailReader2 — Portal") floats over the side panel's place, full height,
