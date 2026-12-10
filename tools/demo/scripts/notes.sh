@@ -6,12 +6,13 @@
 # open the Comments pane to see the note listed with its author. Notes are saved into the PDF itself.
 #
 # Coordinates are for the 1920x1080 session at UI scale 2.25 after 9 notches at (960, 640): about
-# 247%, the abstract filling the middle of the frame. Comment dialogs open centred at y=700 (see
-# openbox-rc.xml), so the dialog's OK is at (984, 918) and never covers the highlight. The side
+# 247%, the abstract filling the middle of the frame. The comment dialog opens 760x360, centred at
+# y=640 (see openbox-rc.xml), so its OK is at OK_AT and it never covers the highlight. The side
 # panel opens 220 wide (not remembered between runs), its splitter at x=223; the reader widens it.
 # The note's popup is shown while the dialog has just closed, with the pane shut: with the pane open
 # the page is wider than the view, and the popup (drawn right of the highlight) would be cut off.
 DURATION=${RR_DEMO_DURATION:-38}
+OK_AT=${OK_AT:-"1154 958"}   # the dialog's OK button
 
 take() {
   pause 1.5
@@ -22,11 +23,11 @@ take() {
   step browse;    key Escape; pause 0.8
   step comment;   ptr_to 1000 604 500; pause 0.4; dblclick; pause 1.2
                   typing "The core claim: attention alone, no recurrence."; pause 0.8; shot typed
-                  click_at 984 918 600; pause 1.5; shot commented
+                  click_at $OK_AT 600; pause 1.5; shot commented
   step done;      click_at 1560 450 700; pause 1.2   # click off the note: it folds to its glyph
   step pane;      click_at 205 20 900; pause 0.6; ptr_to 248 380 500; pause 0.5
                   ptr_to 560 384 300; ptr_to 652 580 400; pause 0.3; click; pause 1.2
-  step widen;     drag 223 700 560 700 900; pause 1.5; shot pane   # the pane opens 220 wide: make room
-                  ptr_to 1500 980 900; pause 3
+  step widen;     drag 223 700 560 700 900; pause 0.4   # the pane opens 220 wide: make room
+  step widened;   pause 1.1; shot pane; ptr_to 1500 980 900; pause 3
   step end
 }

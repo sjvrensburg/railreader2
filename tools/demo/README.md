@@ -15,8 +15,22 @@ and zooms. `RR_DEMO_QUALITY=medium` (720p) gives a smaller file for a preview.
 
 Needs `labwc`, `wlr-randr` and `Xwayland` (or `Xvfb` as a fallback), `openbox`, `xdotool`, ImageMagick (`import`), `bc`, OpenScreen 2.4 and the RailReader2
 AppImage (`RAILREADER2`, `OPENSCREEN` override the paths). The AppImage bundles the layout model, so
-there is no models setup; the edit phase (`edit/`: `make-vo.py`, `make-cards.py`, `build-films.py`, `make-reel.py`, `mix-vo.py`) additionally needs
-Rail Narrator's Phonon library and model (or the ZONOS3-Mini server), whisper.cpp, headless Chrome, ffmpeg, ImageMagick and `tools/demo/setup-fonts.sh` (fonts from the sister project).
+there is no models setup; the edit phase (`edit/`) additionally needs the VoxCPM2 speech server with
+its voice `analyst` (or Rail Narrator's Phonon library and model, or the ZONOS3-Mini server),
+whisper.cpp, headless Chrome, ffmpeg, ImageMagick and `tools/demo/setup-fonts.sh` (fonts from the
+sister project).
+
+```bash
+python3 tools/demo/edit/make-cards.py     # title and end cards
+python3 tools/demo/edit/make-vo.py        # the lines of edit/vo.tsv that changed
+python3 tools/demo/edit/build-films.py    # rail, notes, portals (or name one)
+python3 tools/demo/edit/make-reel.py      # the reel, from the three films
+python3 tools/demo/edit/mix-vo.py         # <film>-vo.mp4, all four
+```
+
+Every time in those scripts is an anchor in a take's `input.jsonl` (`edit/timeline.py`): `read+4.4`,
+`key:c:2`, `click:4`, `title+0.4`, `end+0.4`, and in the reel `rail:zoom+0.6`. Name a new moment with
+`step NAME` in the take script.
 
 ## What a take is
 

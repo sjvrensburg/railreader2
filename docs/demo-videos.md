@@ -21,14 +21,32 @@ the films   ──► make-reel.py ──► the feature reel, cut from the thre
 a film + vo ──► mix-vo.py    ──► the narrated film                              (out/edit/<film>-vo.mp4)
 ```
 
-The voice-over is Phonon's British female voice Maeve (Rail Narrator's speech library, through
-`edit/phonon.py`; `RR_DEMO_VO_ENGINE=zonos` uses a ZONOS3-Mini server instead), chosen by ear from an
-audition of every British female voice. `make-vo.py` keeps a take only when Whisper hears it as
-written; `mix-vo.py` holds each line's start in the film, placed against the action it names, and
-refuses overlaps or a line running past the end. The script is dense on purpose: a first version with
-long silences between lines read as dead air. `build-films.py` takes each film's take, cuts and captions from its `FILMS` table;
-`make-reel.py` crossfades segments of the exported films (captions, cursor and zooms included)
-between the reel's own cards, which it sets into the films' frame.
+The voice-over is the locked voice `analyst` of a
+[VoxCPM2 speech server](https://github.com/sjvrensburg/voxcpm2-speech-server) on this machine
+(127.0.0.1:8115), preferred by ear over the first films' voice, Phonon's Maeve.
+`RR_DEMO_VO_ENGINE=phonon` (Rail Narrator's speech library, through `edit/phonon.py`) or `zonos` (a
+ZONOS3-Mini server) uses another engine, and `RR_DEMO_VO_DIR=vo-maeve` keeps a second voice's lines and
+films (`<film>-vo-maeve.mp4`) beside the first. `make-vo.py` keeps a take only when Whisper hears it as
+written, and leaves a line alone when its words and voice have not changed. The script is dense on
+purpose: a first version with long silences between lines read as dead air.
+
+**No time is a bare second of a film.** Captions, cuts, zooms, the reel's segments and every
+voice-over line are written as anchors in the take's input log (`edit/timeline.py`): `read+4.4` is
+4.4 s after the take script's `step read`, `key:c:2` the second press of C, `click:4` the fourth
+click; `title+0.4` and `end+0.4` count from a film's first frame and from its end card, and in the
+reel `rail:zoom+0.6` names a moment of the film rail. `build-films.py` writes `<film>.json` (where
+each cut lands on the film) and `make-reel.py` `reel.json`, and `mix-vo.py` resolves each line through
+them. So a take recorded again, a film cut differently or a voice that speaks at another pace is a
+rebuild, not a re-timing; `mix-vo.py` still refuses overlaps or a line running past the end
+(`RR_DEMO_VO_SLIP` lets a line start late behind a slower voice, to see how far the anchors are off).
+
+**The window keeps to itself.** Captions stand in the band of wallpaper under the window and the
+paper's credit in the band above, so neither covers the page being read (the first films' captions sat
+on the bottom line of text). For the same reason a zoom is not OpenScreen's, which enlarges the whole
+frame — wallpaper, corners and the captions' places with it: `build-films.py` exports the film flat
+and zooms the window's own picture afterwards with ffmpeg (`inner_zoom`), so the frame stays put.
+`make-reel.py` crossfades cards into footage, but cuts between two pieces of footage in three frames:
+a longer fade lays one page of text over another.
 
 Two decisions carry most of the result (both inherited from Rail Narrator):
 
@@ -47,10 +65,13 @@ visible.
 
 1. **Rail reading** — open the paper, zoom past the rail threshold, read line by line (Down, hold
    Right), let auto-scroll (P) glide and park at an equation, line focus (F). The core claim.
-2. **Notes and highlights** — annotation mode (Ctrl+E), drag a highlight, add a text note, the
-   Comments pane, saved into the PDF.
+2. **Notes and highlights** — press 1 and drag a highlight, double-click it to comment, the
+   Comments pane, saved into the PDF. The film skips the pane as it opens (220 px wide, its text cut
+   short) and the drag that widens it.
 3. **Portals** — rail-read a line citing a figure, the auto-pin keeps the figure in view, pop-out
-   window. (Freeze panes is the alternate if portals prove hard to stage.)
+   window. The film opens on Section 3 with the Portals pane already open; the take's first twelve
+   seconds (opening the pane, turning the pages) are setup. (Freeze panes is the alternate if portals
+   prove hard to stage.)
 
 Each film: a title card (3–5 s), cuts of one take with captions, an end card. VLM features (Copy as
 LaTeX) are deliberately out of the first films: Core caches no VLM answers, so every take would make
@@ -128,10 +149,21 @@ over to auto-scroll (P) and change display options (F) while it runs, as a reade
 | App name in VO | Out of mid-film lines; end-card heard form normalized |
 | Audio plumbing | No `--system-audio`, no null sink |
 
+## Known limits of the app at the films' UI scale
+
+Seen in the footage, and worked around in the takes rather than hidden in the edit:
+
+- A note's comment dialog is 420×260 whatever `ui_font_scale` is, so at 2.25 its spelling status was
+  cut to "No spelli…". `openbox-rc.xml` gives the dialog 760×360. (#328)
+- `CommentsView.axaml` and `PortalsView.axaml` set fixed font sizes (10–12) on the Reply/Edit/Delete
+  buttons, dates and the auto-pin checkboxes, so those stay small beside scaled text. (#327)
+- At 2.25 the menu bar's descenders are clipped ("Navigation"); at 1.75 (the portals take) they are not. (#329)
+
 ## Checking a film nobody has watched
 
 The same three checks as Rail Narrator: a contact sheet and full frames at each caption, zoom and
-card; the exported film's sound through Whisper (every voice-over line present, in order); and
+card (take frames with `ffmpeg -ss T -frames:v 1`: an `fps=1/2` sheet shows each slot's last frame, up
+to a second later than its label); the exported film's sound through Whisper (every voice-over line present, in order); and
 loudness (`getAudioReport`, `ffmpeg ebur128`, about −16 LUFS). RailReader2-specific frame checks:
 the rail line is actually highlighted, zooms actually zoom, no advisory toast in frame, the paper's
 credit visible throughout. A person still listens once. Previews, not masters, are sent for review:
@@ -148,5 +180,5 @@ a self-contained review page (video and frames embedded) published as an artifac
    and to measure rendering smoothness (done: Xvfb was choppy, the headless-labwc Xwayland is not;
    see 8 above).
 2. The remaining takes.
-3. Voice-over and cards (the ZONOS3-Mini speech server must be running; whisper.cpp checks it).
+3. Voice-over and cards (the VoxCPM2 speech server must be running; whisper.cpp checks it).
 4. One film end to end, checked and shown, before the others are built to the same pattern.

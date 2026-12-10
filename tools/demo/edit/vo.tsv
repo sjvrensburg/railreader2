@@ -1,12 +1,13 @@
 rail-1	Reading a paper up close usually means losing your place. Not here.
 rail-2	Point at where you want to read, and zoom in.
-rail-3	The rail locks onto that line, and keeps you on it.
+rail-3	The rail locks onto that line.
 rail-4	Hold the right arrow key to glide along.
 rail-5	At the end of each line, the rail carries you to the start of the next. No hunting for your place.
 rail-6	Press P, and it reads on by itself, at a pace you set.
 rail-7	You just follow along; the text comes to you, line by line.
 rail-8	Press F, and everything but the line you're reading fades into the background.
-rail-9	Press C to cycle through colour effects. High visibility, for tired eyes.
+rail-9	Press C for colour effects. High contrast.
+rail-9b	High visibility, for tired eyes.
 rail-10	Warm amber, for reading late at night.
 rail-11	Or inverted, for a dark room.
 rail-12	And back again.
@@ -20,7 +21,6 @@ notes-6	Open the Comments pane to see every note in the document, in one place.
 notes-7	And it's all saved into the PDF itself, so your notes open in any PDF reader.
 notes-8	RailReader2. Mark it up as you read.
 portals-1	Papers keep pointing you to figures a page away.
-portals-2	With the Portals pane open, turn to section three.
 portals-3	Zoom in to read the text under Figure 1.
 portals-4	The figure is up above, out of view, and the text keeps talking about it.
 portals-5	Normally, you'd scroll up, find it, and lose your place.
