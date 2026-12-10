@@ -1068,6 +1068,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(IsFrozen));
         OnPropertyChanged(nameof(CanFreeze));
         MaybeHintSidewaysBlock();
+        MaybeHintSidewaysPage();
     }
 
     // --- Analysis result signal & animation ---
@@ -1197,6 +1198,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     {
         InvalidateOverlay();
         RefreshGuidesAfterAnalysis();
+        MaybeHintSidewaysPage();
         OnPropertyChanged(nameof(ActiveTab));
     }
 
@@ -1313,7 +1315,11 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         // One document-global analysis pump, quiescent only when nothing is animating (the gate the
         // single-view Tick(dt) applied to the focused view).
         var (gotResults, _, gotPageChange) = _controller.PumpAnalysis(quiescent: !anyAnimating);
-        if (gotResults) RefreshGuidesAfterAnalysis(); // parked reading guides re-read their indices against a replaced analysis
+        if (gotResults)
+        {
+            RefreshGuidesAfterAnalysis(); // parked reading guides re-read their indices against a replaced analysis
+            MaybeHintSidewaysPage();
+        }
 
         foreach (var (surface, r) in _tickScratch)
         {
