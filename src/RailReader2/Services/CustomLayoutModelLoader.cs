@@ -144,12 +144,11 @@ public static class CustomLayoutModelLoader
 
     /// <summary>The CPU model file for <paramref name="choice"/> and its descriptor, or null if not on disk.</summary>
     internal static (string Path, LayoutModelDescriptor Descriptor)? LocateCpuModel(BuiltinAnalyzer choice)
-        => LayoutCpuModels.Locate(ArchitectureOf(choice));
+        => LayoutModelLocator.FindCpuModel(ArchitectureOf(choice)) is { } found ? (found.Path, found.Descriptor) : null;
 
     /// <summary>Whether <paramref name="choice"/>'s own CPU model file is on disk — for deciding what
     /// to download. Stricter than <see cref="LocateCpuModel"/>, which accepts Heron's and V4's FP32
-    /// (GPU) files as (slower) stand-ins for their INT8 CPU models. On a CPU that can't run Heron INT8
-    /// correctly, Heron's own CPU model is the FP32 file (<see cref="LayoutCpuModels"/>).</summary>
+    /// (GPU) files as (slower) stand-ins for their INT8 CPU models.</summary>
     internal static bool IsCpuModelInstalled(BuiltinAnalyzer choice)
         => LayoutModelDownloader.DescriptorFor(choice) is { } desc && LayoutModelLocator.FindModelPath(desc) is not null;
 
@@ -189,32 +188,15 @@ public static class CustomLayoutModelLoader
             }
         }
 
-        if (LayoutCpuModels.LocateLastResort() is { } unsafeInt8)
-        {
-            logger.Warn("[ONNX] This processor can't run Heron INT8 correctly (no VNNI): equations, captions and titles will be missed. "
-                + "Download PP-DocLayoutV4 in Settings ▸ Layout Model.");
-            var (path, desc) = unsafeInt8;
-            return new Resolution(path, LayoutAnalyzerFactory.CapabilitiesFor(desc.Architecture),
-                () => LayoutAnalyzerFactory.Create(desc, path), desc.DisplayName, desc.Architecture, IsGpu: false);
-        }
-
         logger.Warn("[ONNX] No layout model found on disk — layout analysis is off. Download one in Settings ▸ Layout Model.");
         return new Resolution(null, null, null, null, Architecture: null, IsGpu: false);
     }
 
     private static void WarnIfFallback(BuiltinAnalyzer choice, BuiltinAnalyzer used, ILogger logger)
     {
-        if (choice == used) return;
-        if (HeronReplacedForCpu(choice))
-            logger.Info($"[ONNX] This processor can't run Heron INT8 correctly (no VNNI) — using {DisplayNameOf(used)} instead.");
-        else
+        if (choice != used)
             logger.Warn($"[ONNX] {DisplayNameOf(choice)} model not found — falling back to {DisplayNameOf(used)}. Download it in Settings ▸ Layout Model.");
     }
-
-    /// <summary>Heron was chosen and its INT8 file is on disk, but this CPU can't run it correctly and the FP32
-    /// file isn't there: another model takes over by design, not because something is missing.</summary>
-    internal static bool HeronReplacedForCpu(BuiltinAnalyzer choice)
-        => choice == BuiltinAnalyzer.Heron && LayoutCpuModels.LocateLastResort() is not null && LocateCpuModel(choice) is null;
 
     internal static string DisplayNameOf(BuiltinAnalyzer choice) => choice switch
     {

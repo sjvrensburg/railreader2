@@ -198,7 +198,7 @@ public static class AnnotationsCommand
         return a.Left < bRight && a.Right > b.X && a.Top < bBottom && a.Bottom > b.Y;
     }
 
-    static AnnotationOutput SerializeAnnotation(Annotation ann)
+    internal static AnnotationOutput SerializeAnnotation(Annotation ann)
     {
         // Subtype-specific geometry first; shared metadata is applied below for every subtype.
         var output = ann switch
@@ -213,7 +213,8 @@ public static class AnnotationsCommand
             {
                 Type = "freehand",
                 StrokeWidth = f.StrokeWidth,
-                Points = f.Points.Select(p => new PointOutput(p.X, p.Y)).ToList()
+                Points = f.Points.Select(p => new PointOutput(p.X, p.Y)).ToList(),
+                StrokeLengths = f.Strokes().Skip(1).Any() ? f.Strokes().Select(s => s.Length).ToList() : null
             },
             TextNoteAnnotation t => new AnnotationOutput
             {
@@ -364,6 +365,8 @@ public class AnnotationOutput
     public List<RectOutput>? Rects { get; set; }
     public float? StrokeWidth { get; set; }
     public List<PointOutput>? Points { get; set; }
+    /// <summary>How many of <see cref="Points"/> each pen stroke has, in order; absent for a single stroke.</summary>
+    public List<int>? StrokeLengths { get; set; }
     public float? X { get; set; }
     public float? Y { get; set; }
     public float? W { get; set; }

@@ -2,6 +2,7 @@ using RailReader.Core.Analysis.WebGpu;
 using System.Net.Http;
 using System.Security.Cryptography;
 using RailReader.Core;
+using RailReader.Core.Models;
 using RailReader.Core.Services;
 
 namespace RailReader2.Services;
@@ -21,9 +22,9 @@ public static class LayoutModelDownloader
 {
     private static readonly HttpClient Http = new() { Timeout = Timeout.InfiniteTimeSpan };
 
-    /// <summary>The CPU model file to download for a built-in choice (on a CPU without VNNI, Heron's is FP32).</summary>
+    /// <summary>The CPU model file to download for a built-in choice.</summary>
     public static LayoutModelDescriptor? DescriptorFor(BuiltinAnalyzer choice)
-        => LayoutCpuModels.FilesFor(CustomLayoutModelLoader.ArchitectureOf(choice), LayoutCpuModels.HeronInt8IsSafe)[0];
+        => LayoutModelRegistry.Resolve(CustomLayoutModelLoader.ArchitectureOf(choice), AcceleratorPreference.Cpu);
 
     /// <summary>Maps a built-in analyzer choice to the model descriptor
     /// <see cref="LayoutModelRegistry.Resolve"/> actually hands the WebGPU execution

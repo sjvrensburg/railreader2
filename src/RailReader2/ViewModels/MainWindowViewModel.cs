@@ -435,10 +435,6 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     /// the startup toast.</summary>
     public bool ActiveLayoutFellBack { get; private set; }
 
-    /// <summary><see cref="ActiveLayoutFellBack"/> because this CPU can't run Heron INT8 correctly
-    /// (<see cref="LayoutCpuModels"/>), not because a file is missing. Frozen at startup.</summary>
-    public bool ActiveLayoutHeronReplacedForCpu { get; private set; }
-
     /// <summary>GPU acceleration was on and a device present at startup, but the chosen model's
     /// separate GPU file (this descriptor) wasn't on disk, so layout runs on the CPU — else null.
     /// Frozen at startup; shown in Settings ▸ Models as well as the startup toast.</summary>
@@ -538,7 +534,6 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
                 ? gpuFile
                 : null;
         ActiveLayoutMissingGpuModel = missingGpu;
-        ActiveLayoutHeronReplacedForCpu = ActiveLayoutFellBack && CustomLayoutModelLoader.HeronReplacedForCpu(ActiveLayoutChoice!.Value);
 
         // A hand-edited config with both GPU switches on: layout kept the GPU, OCR was moved to CPU.
         // The reader asked for something they didn't get, so this comes first.
@@ -561,9 +556,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         //    scanned ones).
         bool ocrGpuWastedOnTiny = IsOcrGpuWastedOnTinyPack(ActiveOcrAccelerator, ActiveOcrModelSetId);
         // 3. The chosen model isn't on disk and the resolver fell back to another.
-        //    (Not when Heron gave way because this CPU can't run its INT8 file: that is the intended
-        //    model for this computer, so it is only explained in Settings ▸ Models.)
-        bool layoutFellBack = ActiveLayoutFellBack && !ActiveLayoutHeronReplacedForCpu;
+        bool layoutFellBack = ActiveLayoutFellBack;
         // 4. GPU acceleration is on and a device is present, but the chosen model's GPU file (Heron's
         //    and V4's are separate downloads) isn't, so layout runs on the CPU.
         var gpuDesc = ActiveLayoutMissingGpuModel;
@@ -589,9 +582,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
                 "Layout is running the heavier FP32 PP-DocLayoutV3 on CPU — PP-DocLayoutV4 keeps model reading order, orders text better and is about twice as fast —",
                 [
                     new ToastButton("switch to V4", () => ShowLayoutModelCard(BuiltinAnalyzer.PpDocLayoutV4)),
-                    // Heron on a CPU without VNNI is its FP32 file: no faster than V3.
-                    .. LayoutCpuModels.HeronInt8IsSafe
-                        ? new[] { new ToastButton("switch to Heron", () => ShowLayoutModelCard(BuiltinAnalyzer.Heron)) } : [],
+                    new ToastButton("switch to Heron", () => ShowLayoutModelCard(BuiltinAnalyzer.Heron)),
                 ],
                 ModelChoiceToastDurationMs);
         }
