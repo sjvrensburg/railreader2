@@ -103,6 +103,9 @@
   <content_rating type="oars-1.1" />
 
   <releases>
+    <release version="3.95.3.0" date="2026-12-28">
+      <description><p>Better reading of papers with maths. A hat over a letter, or a raised superscript, now stays with its own line, so rail reading no longer stops on it as if it were a line. With the PP-DocLayout models, short lines that contain a formula, such as "where … and", are now read and exported with all their words.</p></description>
+    </release>
     <release version="3.95.2.0" date="2026-12-28">
       <description><p>A fix for maths set in closely spaced lines. The comma in a subscript now stays with its own line, so rail reading and highlights no longer start the next line too high.</p></description>
     </release>
