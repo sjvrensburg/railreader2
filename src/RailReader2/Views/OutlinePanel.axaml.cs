@@ -3,6 +3,7 @@ using System.ComponentModel;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
+using Avalonia.Threading;
 using RailReader2.ViewModels;
 
 namespace RailReader2.Views;
@@ -21,6 +22,10 @@ public partial class OutlinePanel : UserControl
     // (int)Pane — no need to track it separately.
     private readonly (Expander Expander, SidePane Pane)[] _sections;
     private MainWindowViewModel? _vm;
+
+    // Least height of the open section's content at the base font size; grows with the UI font scale.
+    private const double MinOpenContentHeight = 140;
+    private const double BaseFontSize = 14;
 
     // Guards the ActivePane <-> Expander.IsExpanded sync against re-entrancy.
     private bool _syncing;
@@ -132,5 +137,54 @@ public partial class OutlinePanel : UserControl
         foreach (var (expander, pane) in _sections)
             Accordion.RowDefinitions[(int)pane].Height =
                 expander.IsExpanded ? new GridLength(1, GridUnitType.Star) : GridLength.Auto;
+
+        // The least height depends on which section is open, and a section opened low in a scrolled
+        // panel would otherwise appear below the fold.
+        InvalidateMeasure();
+        BringOpenSectionIntoView();
     }
+
+    /// <summary>Sizes the accordion to the panel, or taller (so it scrolls) when the headers would leave
+    /// the open section too little room (#346). The open section never needs more than one panel height,
+    /// so its header and content can always be seen together.</summary>
+    protected override Size MeasureOverride(Size availableSize)
+    {
+        if (!double.IsInfinity(availableSize.Height))
+        {
+            double headers = 0, tallestHeader = 0;
+            bool anyOpen = false;
+            foreach (var (expander, _) in _sections)
+            {
+                if (expander.IsExpanded) { anyOpen = true; continue; }
+                expander.Measure(availableSize.WithHeight(double.PositiveInfinity));
+                headers += expander.DesiredSize.Height;
+                tallestHeader = Math.Max(tallestHeader, expander.DesiredSize.Height);
+            }
+            double open = anyOpen
+                ? Math.Min(tallestHeader + MinOpenContentHeight * FontSize / BaseFontSize, availableSize.Height)
+                : 0;
+            Accordion.Height = Math.Max(availableSize.Height, headers + open);
+        }
+        return base.MeasureOverride(availableSize);
+    }
+
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        if (change.Property == FontSizeProperty) InvalidateMeasure();
+    }
+
+    protected override void OnSizeChanged(SizeChangedEventArgs e)
+    {
+        base.OnSizeChanged(e);
+        if (e.HeightChanged) BringOpenSectionIntoView();
+    }
+
+    // Posted so it runs after the layout pass that gives the section its new height.
+    private void BringOpenSectionIntoView()
+        => Dispatcher.UIThread.Post(() =>
+        {
+            foreach (var (expander, _) in _sections)
+                if (expander.IsExpanded) expander.BringIntoView();
+        }, DispatcherPriority.Loaded);
 }
