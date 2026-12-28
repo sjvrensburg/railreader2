@@ -270,6 +270,7 @@ public sealed class LibraryIndexTests : IDisposable
     public void Indexer_ExtractsARealPdf_AndLocksNothingUnencrypted()
     {
         var path = Path.Combine(_dir, "real.pdf");
+        using (TestPdf.Exclusive())
         using (var doc = SKDocument.CreatePdf(path))
         {
             using var font = new SKFont { Size = 24 };
@@ -362,6 +363,7 @@ public sealed class LibraryIndexTests : IDisposable
     public void Indexer_ReadsPdfMetadata()
     {
         var path = Path.Combine(_dir, "meta.pdf");
+        using (TestPdf.Exclusive())
         using (var stream = File.Create(path))
         using (var doc = SKDocument.CreatePdf(stream, new SKDocumentPdfMetadata
                {

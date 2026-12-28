@@ -22,6 +22,7 @@ public sealed class LibraryWriterTests : IDisposable
     private string MakePdf(string name, params string[] pages)
     {
         var path = Path.Combine(_dir, name);
+        using var _ = TestPdf.Exclusive();
         using var doc = SKDocument.CreatePdf(path);
         using var font = new SKFont { Size = 24 };
         using var paint = new SKPaint { Color = SKColors.Black };

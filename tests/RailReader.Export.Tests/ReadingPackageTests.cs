@@ -19,6 +19,7 @@ public sealed class ReadingPackageTests : IDisposable
         Directory.CreateDirectory(_dir);
         _pdf = Path.Combine(_dir, "Smith2019.pdf");
         _package = Path.Combine(_dir, "Smith2019.railreading");
+        using var _ = TestPdf.Exclusive();
         using var doc = SkiaSharp.SKDocument.CreatePdf(_pdf);
         for (int i = 0; i < 3; i++)
         {
