@@ -9,10 +9,10 @@
         <!-- Header: pop-out toggle -->
         <DockPanel DockPanel.Dock="Top" Margin="4,4,4,2">
             <Button Name="PopOutButton" DockPanel.Dock="Right" Content="Pop out ↗"
-                    Click="OnPopOutClick" Height="26" Padding="8,0"
+                    Click="OnPopOutClick" MinHeight="26" Padding="8,2"
                     VerticalAlignment="Center" VerticalContentAlignment="Center"
                     ToolTip.Tip="Detach the portal view into a floating window (multi-monitor)" />
-            <TextBlock Text="Portals" FontWeight="SemiBold" VerticalAlignment="Center" />
+            <TextBlock Text="Portals" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
         </DockPanel>
 
         <!-- Automatic pinning toggle: reading a line that mentions "Figure N" / "Table N" shows it. -->
