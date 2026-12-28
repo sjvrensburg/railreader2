@@ -300,6 +300,7 @@ foreach (var shot in config.Shots)
                 Pane.Bookmarks => SidePane.Bookmarks,
                 Pane.Figures => SidePane.Index,
                 Pane.Search => SidePane.Search,
+                Pane.Portals => SidePane.Portals,
                 _ => SidePane.Outline,
             });
         }

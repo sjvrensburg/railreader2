@@ -116,7 +116,7 @@ public sealed class ShotSpec
 }
 
 /// <summary>Maps to the app's <c>SidePane</c> (Figures == the Index pane).</summary>
-public enum Pane { None, Outline, Bookmarks, Figures, Search }
+public enum Pane { None, Outline, Bookmarks, Figures, Search, Portals }
 
 /// <summary>Maps to the app's <c>AnnotationTool</c>.</summary>
 public enum Tool { None, Highlight, Pen, Rectangle, TextNote, Eraser }
