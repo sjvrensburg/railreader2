@@ -22,9 +22,8 @@ jobs:
   download-model:
     runs-on: ubuntu-24.04
     steps:
-      # Every package bundles both: Heron INT8 (the default), and PP-DocLayoutV4 INT8, which replaces it on
-      # CPUs without VNNI, where Heron INT8 finds no equations or captions (RailReaderCore#243,
-      # src/RailReader2.Shared/LayoutCpuModels.cs). The hashes are LayoutModelRegistry's; a mismatch fails the release.
+      # Every package bundles both: Heron INT8 (the default) and PP-DocLayoutV4 INT8, so a reader can switch
+      # without a download. The hashes are LayoutModelRegistry's; a mismatch fails the release.
       - name: Download ONNX models
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}

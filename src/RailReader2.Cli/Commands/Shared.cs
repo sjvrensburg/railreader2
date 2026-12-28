@@ -6,7 +6,6 @@ using RailReader.Core;
 using RailReader.Core.Analysis;
 using RailReader.Core.Models;
 using RailReader.Core.Services;
-using RailReader2.Services;
 using RailReader.Core.Vlm.Anthropic;
 using RailReader.Core.Vlm.OpenAI;
 
@@ -172,23 +171,12 @@ internal static class Shared
         foreach (var candidate in LayoutModelChoice.FallbackOrder(choice))
         {
             if (LayoutModelChoice.Locate(candidate) is not { } found) continue;
-            if (candidate != choice && choice == LayoutModelChoice.Builtin.Heron && LayoutCpuModels.LocateLastResort() is not null)
-            {
-                Console.Error.WriteLine($"Note: this processor can't run Heron INT8 correctly (no VNNI) — using {LayoutModelChoice.DisplayName(candidate)}.");
-            }
-            else if (candidate != choice)
+            if (candidate != choice)
             {
                 Console.Error.WriteLine($"Warning: {LayoutModelChoice.DisplayName(choice)} model not found — falling back to {LayoutModelChoice.DisplayName(candidate)}.");
                 Console.Error.WriteLine("  Download it in the app (Settings ▸ Layout Model) or with ./scripts/download-model.sh.");
             }
             return LayoutAnalyzerFactory.Create(found.Descriptor, found.Path);
-        }
-
-        if (LayoutCpuModels.LocateLastResort() is { } unsafeInt8)
-        {
-            Console.Error.WriteLine("Warning: this processor can't run Heron INT8 correctly (no VNNI): equations, captions and titles will be missed.");
-            Console.Error.WriteLine("  Download PP-DocLayoutV4 with: ./scripts/download-model.sh v4");
-            return LayoutAnalyzerFactory.Create(unsafeInt8.Descriptor, unsafeInt8.Path);
         }
 
         Console.Error.WriteLine("Warning: no layout model found. Skipping layout analysis.");

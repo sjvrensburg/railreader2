@@ -81,7 +81,7 @@ Re-index a document's annotation rows when its annotations are saved (hook the e
 
 At startup, after the main window opens, one background `Task` walks the identity map for documents without a current index row whose last path still exists, indexing them one at a time at low priority. Rules:
 
-- **No `DispatcherTimer`** (X11 cost, see CLAUDE.md §Debugging). One task, `await Task.Yield()`/short delays between documents, cancelled on shutdown.
+- **No `DispatcherTimer`** (X11 cost, see "Timers and idle cost" in CLAUDE.md). One task, `await Task.Yield()`/short delays between documents, cancelled on shutdown.
 - Pauses while rail mode is active, as background analysis already does, to avoid PDFium contention during reading.
 - Progress is visible in the library window ("Indexing 37 of 212") and nowhere else. No toast.
 

@@ -3,7 +3,6 @@ using System.Text.Json.Serialization;
 using RailReader.Core;
 using RailReader.Core.Models;
 using RailReader.Core.Services;
-using RailReader2.Services;
 
 namespace RailReader.Cli.Commands;
 
@@ -39,16 +38,16 @@ internal static partial class LayoutModelChoice
         }
     }
 
-    /// <summary>The model to load for <paramref name="choice"/> on this CPU and its descriptor, or null if not
-    /// on disk (<see cref="LayoutCpuModels"/>, shared with the app).</summary>
+    /// <summary>The model to load for <paramref name="choice"/> on the CPU and its descriptor, or null if not
+    /// on disk.</summary>
     internal static (string Path, LayoutModelDescriptor Descriptor)? Locate(Builtin choice)
-        => LayoutCpuModels.Locate(choice switch
+        => LayoutModelLocator.FindCpuModel(choice switch
         {
             Builtin.Heron => LayoutModelArchitecture.Heron,
             Builtin.PpDocLayoutS => LayoutModelArchitecture.PPDocLayoutS,
             Builtin.PpDocLayoutV4 => LayoutModelArchitecture.PPDocLayoutV4,
             _ => LayoutModelArchitecture.PPDocLayoutV3,
-        });
+        }) is { } found ? (found.Path, found.Descriptor) : null;
 
     /// <summary>
     /// Candidates for <paramref name="choice"/>, closest first — the same order as the GUI's

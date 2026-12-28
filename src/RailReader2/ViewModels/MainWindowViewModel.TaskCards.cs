@@ -179,8 +179,6 @@ public sealed partial class MainWindowViewModel
     private static string LayoutModelBlurb(BuiltinAnalyzer model) => model switch
     {
         BuiltinAnalyzer.PpDocLayoutV4 => "PP-DocLayoutV4 orders text better than V3 and is faster on both the CPU and the GPU.",
-        BuiltinAnalyzer.Heron when !LayoutCpuModels.HeronInt8IsSafe =>
-            "This computer's processor needs Docling Heron's full-size model, which is slower than PP-DocLayoutV4.",
         BuiltinAnalyzer.Heron => "Docling Heron is the fastest model on the CPU; it orders blocks by where they sit on the page.",
         BuiltinAnalyzer.PpDocLayoutS => "PP-DocLayout-S is very small and fast, but less accurate.",
         _ => "PP-DocLayoutV3 is the older model; PP-DocLayoutV4 supersedes it.",

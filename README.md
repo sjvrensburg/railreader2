@@ -250,7 +250,7 @@ dotnet test RailReader2.slnx
 dotnet publish src/RailReader2 -c Release -r linux-x64 --self-contained   # or win-x64
 ```
 
-Use `-c Release` when running; debug builds are much slower. Without a layout model, RailReader2 still rail-reads using the PDF's own text layer, but can't tell headings, equations and figures apart. [CLAUDE.md](CLAUDE.md) describes the architecture in detail, and [DISTRIBUTION.md](DISTRIBUTION.md) covers releases.
+Use `-c Release` when running; debug builds are much slower. Without a layout model, RailReader2 still rail-reads using the PDF's own text layer, but can't tell headings, equations and figures apart. [CLAUDE.md](CLAUDE.md) gives an overview of the architecture, [docs/dev/](docs/dev/) has the detail for each area, and [DISTRIBUTION.md](DISTRIBUTION.md) covers releases.
 
 ## Acknowledgements
 
