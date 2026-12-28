@@ -2,9 +2,13 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:RailReader2.ViewModels"
              xmlns:v="using:RailReader2.Views"
+             xmlns:c="using:RailReader2.Controls"
              xmlns:conv="using:Avalonia.Data.Converters"
              x:Class="RailReader2.Views.PortalsView"
              x:DataType="vm:MainWindowViewModel">
+    <!-- The whole pane scrolls: a DockPanel that runs out of height draws its rows over each other
+         (#339). With room to spare, the preview at the bottom fills what is left. -->
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
     <DockPanel>
         <!-- Header: pop-out toggle -->
         <DockPanel DockPanel.Dock="Top" Margin="4,4,4,2">
@@ -73,6 +77,7 @@
         </ScrollViewer>
 
         <!-- Active target preview (or popped-out placeholder) -->
+        <c:FillRemaining MinHeight="{Binding $parent[UserControl].FontSize, Converter={x:Static v:RelativeFontSizeConverter.Instance}, ConverterParameter=120}">
         <Grid Margin="4">
             <!-- Docked: the live target crop + label + waiting hint. Click the crop to pop it out. -->
             <Border IsVisible="{Binding !IsPortalPoppedOut}"
@@ -107,5 +112,7 @@
                            TextAlignment="Center" Opacity="0.6" />
             </Button>
         </Grid>
+        </c:FillRemaining>
     </DockPanel>
+    </ScrollViewer>
 </UserControl>
