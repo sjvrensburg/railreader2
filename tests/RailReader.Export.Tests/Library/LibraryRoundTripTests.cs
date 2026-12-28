@@ -20,6 +20,7 @@ public sealed class LibraryRoundTripTests : IDisposable
     private string MakePdf(string text)
     {
         var path = Path.Combine(_dir, "probe.pdf");
+        using var _ = TestPdf.Exclusive();
         using var doc = SKDocument.CreatePdf(path);
         using var font = new SKFont { Size = 24 };
         using var paint = new SKPaint { Color = SKColors.Black };

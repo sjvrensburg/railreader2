@@ -24,6 +24,7 @@ public sealed class OcrTextLayerTests : IDisposable
     private string CreateMixedPdf()
     {
         var path = Path.Combine(_dir, "mixed.pdf");
+        using var _ = TestPdf.Exclusive();
         using var font = new SKFont { Size = 40 };
         using var paint = new SKPaint { Color = SKColors.Black, IsAntialias = true };
         using (var doc = SKDocument.CreatePdf(path))

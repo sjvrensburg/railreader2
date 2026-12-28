@@ -168,6 +168,7 @@ public class MarkdownExportServiceTests
 
         private static void CreateTestPdf(string path, int pageCount)
         {
+            using var _ = TestPdf.Exclusive();
             using var doc = SkiaSharp.SKDocument.CreatePdf(path);
             for (int i = 0; i < pageCount; i++)
             {
