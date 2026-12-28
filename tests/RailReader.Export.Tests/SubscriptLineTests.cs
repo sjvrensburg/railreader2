@@ -15,11 +15,14 @@ public class SubscriptLineTests
         => Assert.Equal(2, DetectLines(lineGap: 16).Count);
 
     // A tall letter just under the subscript's comma once pulled the comma into its own line, which then
-    // started too high and overlapped the line above (RailReaderCore#264). Core 0.107.1 still does this at 12 pt spacing and below.
-    [Fact]
-    public void ASubscriptAboveATallLetterStaysOnItsLine()
+    // started too high and overlapped the line above (RailReaderCore#264; tight line spacing: #266).
+    [Theory]
+    [InlineData(13)]
+    [InlineData(12)]
+    [InlineData(11.5f)]
+    public void ASubscriptAboveATallLetterStaysOnItsLine(float lineGap)
     {
-        var lines = DetectLines(lineGap: 13, tallLetterUnderComma: true);
+        var lines = DetectLines(lineGap, tallLetterUnderComma: true);
 
         Assert.Equal(2, lines.Count);
         float firstBottom = lines[0].Y + lines[0].Height / 2, secondTop = lines[1].Y - lines[1].Height / 2;
