@@ -11,5 +11,6 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/RailReader.Export.Tests/RailReader.Export.Tests.csproj" />
+    <Project Path="tests/RailReader2.UiTests/RailReader2.UiTests.csproj" />
   </Folder>
 </Solution>
