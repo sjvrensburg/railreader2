@@ -7,6 +7,8 @@ on:
   pull_request:
     branches:
       - main
+  # release.yml runs this whole workflow on the tag and publishes only if it passes.
+  workflow_call:
 
 permissions:
   contents: read
