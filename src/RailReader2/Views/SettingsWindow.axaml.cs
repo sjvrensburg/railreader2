@@ -524,10 +524,14 @@ public partial class SettingsWindow : Window
         {
             case BuiltinAnalyzer.Heron:
                 {
-                    var heron = HeronModelLocator.FindModelPath();
+                    var heron = CustomLayoutModelLoader.LocateCpuModel(BuiltinAnalyzer.Heron)?.Path;
+                    var heronDesc = LayoutModelDownloader.DescriptorFor(BuiltinAnalyzer.Heron)!;
                     BuiltinAnalyzerStatus.Text = heron != null
                         ? $"Heron model: {heron}{gpuNote}"
-                        : $"Heron model not found ({HeronModelLocator.FileName}). Press Download to install it; until then the app falls back to another installed model.{gpuNote}";
+                        : !LayoutCpuModels.HeronInt8IsSafe
+                        ? "This computer's processor can't run the compact Heron model correctly, so another installed model is used. "
+                          + $"To use Heron, press Download for its full-size model (~{heronDesc.ApproxSizeMb} MB), which is slower.{gpuNote}"
+                        : $"Heron model not found ({heronDesc.FileName}). Press Download to install it; until then the app falls back to another installed model.{gpuNote}";
                     break;
                 }
             case BuiltinAnalyzer.PpDocLayoutS:
@@ -540,7 +544,7 @@ public partial class SettingsWindow : Window
                 }
             case BuiltinAnalyzer.PpDocLayoutV4:
                 {
-                    var v4 = PPDocLayoutV4ModelLocator.Find();
+                    var v4 = CustomLayoutModelLoader.LocateCpuModel(BuiltinAnalyzer.PpDocLayoutV4);
                     var int8 = LayoutModelRegistry.PPDocLayoutV4Int8;
                     BuiltinAnalyzerStatus.Text = v4 is { } found
                         ? $"PP-DocLayoutV4 model: {found.Path}{gpuNote}"
@@ -1540,15 +1544,17 @@ public partial class SettingsWindow : Window
         {
             // V4 first: it keeps model-supplied reading order, the reason to have picked V3; Heron
             // (bundled, fastest on CPU) second.
-            bool heronInstalled = HeronModelLocator.FindInt8Path() != null;
+            bool heronInstalled = CustomLayoutModelLoader.IsCpuModelInstalled(BuiltinAnalyzer.Heron);
+            bool offerHeron = LayoutCpuModels.HeronInt8IsSafe; // otherwise it is FP32, no faster than V3
             ModelsAdvisoryText.Text = "Layout is running the heavier FP32 PP-DocLayoutV3 model on CPU. PP-DocLayoutV4 (INT8"
                 + (v4Installed ? ", already installed" : ", ~62 MB download")
-                + ") keeps model reading order, orders text better and runs in about half V3's time; Docling Heron (INT8"
-                + (heronInstalled ? ", installed" : "")
-                + ") is faster still but orders blocks geometrically.";
+                + ") keeps model reading order, orders text better and runs in about half V3's time"
+                + (offerHeron
+                    ? "; Docling Heron (INT8" + (heronInstalled ? ", installed" : "") + ") is faster still but orders blocks geometrically."
+                    : ".");
             ModelsAdvisoryFixButton.Content = v4Installed ? "Switch to PP-DocLayoutV4" : "Switch to PP-DocLayoutV4 & open download";
             ModelsAdvisoryAltButton.Content = heronInstalled ? "Switch to Heron (INT8)" : "Switch to Heron & open download";
-            ModelsAdvisoryAltButton.IsVisible = true;
+            ModelsAdvisoryAltButton.IsVisible = offerHeron;
         }
         else if (v3OnGpu)
         {
@@ -1577,6 +1583,8 @@ public partial class SettingsWindow : Window
             var chosenName = CustomLayoutModelLoader.DisplayNameOf(chosen);
             ModelsLayoutNoticeText.Text = CustomLayoutModelLoader.IsCpuModelInstalled(chosen)
                 ? $"{chosenName} is downloaded now — restart to use it (this session uses {vm.ActiveLayoutModelName})."
+                : vm.ActiveLayoutHeronReplacedForCpu
+                ? $"This computer's processor can't run the compact {chosenName} model correctly (it would miss equations and captions), so {vm.ActiveLayoutModelName} is used instead."
                 : $"{chosenName} is selected but isn't downloaded, so this session uses {vm.ActiveLayoutModelName}.";
             noticeTab = "Layout Model";
         }
@@ -1589,6 +1597,7 @@ public partial class SettingsWindow : Window
             noticeTab = "Performance";
         }
         ModelsLayoutNoticePanel.IsVisible = noticeTab is not null;
+        ModelsLayoutNoticeTitle.Text = vm.ActiveLayoutHeronReplacedForCpu ? "Layout Model Chosen for This Computer" : "Layout Model Not Downloaded";
         ModelsLayoutNoticeButton.Content = noticeTab == "Performance" ? "Open GPU download" : "Open model download";
         ModelsLayoutNoticeButton.Tag = noticeTab;
 
@@ -1615,7 +1624,7 @@ public partial class SettingsWindow : Window
 
     /// <summary>The advisory's second option: Docling Heron (INT8).</summary>
     private void OnAltFixLayoutModelAdvisory(object? sender, RoutedEventArgs e)
-        => SwitchBuiltinFromAdvisory(BuiltinAnalyzer.Heron, HeronModelLocator.FindInt8Path() != null);
+        => SwitchBuiltinFromAdvisory(BuiltinAnalyzer.Heron, CustomLayoutModelLoader.IsCpuModelInstalled(BuiltinAnalyzer.Heron));
 
     private void SwitchBuiltinFromAdvisory(BuiltinAnalyzer target, bool installed)
     {

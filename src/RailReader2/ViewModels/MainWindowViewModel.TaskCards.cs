@@ -179,6 +179,8 @@ public sealed partial class MainWindowViewModel
     private static string LayoutModelBlurb(BuiltinAnalyzer model) => model switch
     {
         BuiltinAnalyzer.PpDocLayoutV4 => "PP-DocLayoutV4 orders text better than V3 and is faster on both the CPU and the GPU.",
+        BuiltinAnalyzer.Heron when !LayoutCpuModels.HeronInt8IsSafe =>
+            "This computer's processor needs Docling Heron's full-size model, which is slower than PP-DocLayoutV4.",
         BuiltinAnalyzer.Heron => "Docling Heron is the fastest model on the CPU; it orders blocks by where they sit on the page.",
         BuiltinAnalyzer.PpDocLayoutS => "PP-DocLayout-S is very small and fast, but less accurate.",
         _ => "PP-DocLayoutV3 is the older model; PP-DocLayoutV4 supersedes it.",
@@ -242,7 +244,9 @@ public sealed partial class MainWindowViewModel
             // On the GPU the INT8 CPU file isn't what runs, so the update would change nothing.
             if (ActiveLayoutAccelerator == AcceleratorPreference.Gpu) return;
             var desc = LayoutModelDownloader.DescriptorFor(BuiltinAnalyzer.PpDocLayoutV4);
-            if (desc is null || !await Task.Run(() => SupersededModelCheck.IsInstalledSupersededAsync(desc))) return;
+            // The copy the app loads may be a bundled one, which comes before the downloaded file.
+            if (desc is null || LayoutModelLocator.FindModelPath(desc) != Path.GetFullPath(LayoutModelDownloader.TargetPath(desc))) return;
+            if (!await Task.Run(() => SupersededModelCheck.IsInstalledSupersededAsync(desc))) return;
 
             // The hash can finish after a document opened and raised its own toast (e.g. the OCR action);
             // never replace that — the offer simply comes back next launch.

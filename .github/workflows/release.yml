@@ -11,25 +11,35 @@ permissions:
 env:
   DOTNET_NOLOGO: true
   DOTNET_CLI_TELEMETRY_OPTOUT: true
-  MODEL_URL: "https://huggingface.co/stefanj0/docling-layout-heron-int8-onnx/resolve/main/docling-layout-heron-int8.onnx"
-  MODEL_NAME: "docling-layout-heron-int8.onnx"
 
 jobs:
   download-model:
     runs-on: ubuntu-24.04
     steps:
-      - name: Download ONNX model
+      # Every package bundles both: Heron INT8 (the default), and PP-DocLayoutV4 INT8, which replaces it on
+      # CPUs without VNNI, where Heron INT8 finds no equations or captions (RailReaderCore#243,
+      # src/RailReader2.Shared/LayoutCpuModels.cs). The hashes are LayoutModelRegistry's; a mismatch fails the release.
+      - name: Download ONNX models
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
         run: |
           mkdir -p models
-          curl -fL --retry 3 --retry-delay 5 \
-            -H "Authorization: Bearer ${{ secrets.HF_TOKEN }}" \
-            -o "models/$MODEL_NAME" "$MODEL_URL"
+          fetch() {
+            curl -fL --retry 3 --retry-delay 5 -H "Authorization: Bearer $HF_TOKEN" -o "models/$1" "$2"
+            echo "$3  models/$1" | sha256sum -c -
+          }
+          fetch docling-layout-heron-int8.onnx \
+            https://huggingface.co/stefanj0/docling-layout-heron-int8-onnx/resolve/main/docling-layout-heron-int8.onnx \
+            087ed4fa1ae3ee03003d8f02f8e5c4d1497cb45e4122e62dfa531acbbe841364
+          fetch PP-DocLayoutV4-int8.onnx \
+            https://huggingface.co/stefanj0/PP-DocLayoutV4-int8-onnx/resolve/main/PP-DocLayoutV4-int8-v2.onnx \
+            1fb0d383267d168e4ce2d7970ad56264517d5538d149d24440f27cdbe01bd186
 
       - name: Upload model artifact
         uses: actions/upload-artifact@v7
         with:
           name: onnx-model
-          path: models/${{ env.MODEL_NAME }}
+          path: models/*.onnx
           retention-days: 1
 
   build-linux:
@@ -72,7 +82,7 @@ jobs:
         run: |
           mkdir -p AppDir/usr/bin AppDir/models
           cp -r publish/* AppDir/usr/bin/
-          cp models/$MODEL_NAME AppDir/models/
+          cp models/*.onnx AppDir/models/
 
           # AppStream reverse-DNS app-id. Everything in the AppDir (.desktop, icon,
           # metainfo) is named after it so appstreamcli's strict checks
@@ -157,7 +167,7 @@ jobs:
       - name: Package tarball
         run: |
           mkdir -p publish/models
-          cp models/$MODEL_NAME publish/models/
+          cp models/*.onnx publish/models/
           chmod +x publish/RailReader2
           # Tells the app it was installed from the tarball (src/RailReader2.Shared/Updates/UpdateChannel.cs):
           # it can't replace itself, so update checks point at the release page.
@@ -201,10 +211,10 @@ jobs:
           dotnet publish src/RailReader2.Mcp/RailReader2.Mcp.csproj -c Release -r win-x64 -o publish-mcp/
           Copy-Item publish-mcp\RailReader2.Mcp.exe -Destination publish\
 
-      - name: Copy model into publish directory
+      - name: Copy models into publish directory
         run: |
           New-Item -ItemType Directory -Force -Path publish\models
-          Copy-Item "models\$env:MODEL_NAME" -Destination "publish\models\"
+          Copy-Item "models\*.onnx" -Destination "publish\models\"
 
       - name: Convert PNG to ICO
         run: magick assets/railreader2.png -define icon:auto-resize=256,128,64,48,32,16 installer/icon.ico
@@ -247,7 +257,7 @@ jobs:
       # Same script as test.yml's msix job (which installs the result): app + railreader2-mcp + alias.
       - name: Build MSIX package
         shell: powershell
-        run: ./msix/build-msix.ps1 -Version "${{ github.ref_name }}" -ModelPath "models\$env:MODEL_NAME" -Output railreader2-win-x64.msix
+        run: ./msix/build-msix.ps1 -Version "${{ github.ref_name }}" -ModelPath "models\*.onnx" -Output railreader2-win-x64.msix
 
       - name: Upload artifact
         uses: actions/upload-artifact@v7
@@ -283,7 +293,7 @@ jobs:
       - name: Package
         run: |
           mkdir -p publish-cli/models
-          cp models/$MODEL_NAME publish-cli/models/
+          cp models/*.onnx publish-cli/models/
           cd publish-cli
           chmod +x RailReader2.Cli
           tar czf ../railreader2-cli-linux-x64.tar.gz RailReader2.Cli *.so models/
@@ -322,7 +332,7 @@ jobs:
       - name: Package
         run: |
           New-Item -ItemType Directory -Force -Path publish-cli\models
-          Copy-Item "models\$env:MODEL_NAME" -Destination "publish-cli\models\"
+          Copy-Item "models\*.onnx" -Destination "publish-cli\models\"
           Compress-Archive -Path publish-cli\RailReader2.Cli.exe, publish-cli\*.dll, publish-cli\models -DestinationPath railreader2-cli-win-x64.zip
 
       - name: Upload artifact

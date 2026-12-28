@@ -19,7 +19,7 @@
 # Usage:
 #   .\msix\build-msix.ps1                                   # unsigned
 #   .\msix\build-msix.ps1 -CertPath path\to\cert.pfx        # signed
-#   .\msix\build-msix.ps1 -Version v3.90.2.0 -ModelPath models\x.onnx -Output railreader2-win-x64.msix   # CI
+#   .\msix\build-msix.ps1 -Version v3.90.2.0 -ModelPath models\*.onnx -Output railreader2-win-x64.msix   # CI
 
 param(
     [string]$CertPath = "",
@@ -28,7 +28,7 @@ param(
     [string]$Runtime = "win-x64",
     # Tag-style version (v3.90.2.0 or 3.90.2.0). Empty: the manifest's own version is kept.
     [string]$Version = "",
-    # A layout-model file to bundle under models\. Empty: none (fine for tests).
+    # Layout-model file(s) to bundle under models\ (wildcards allowed). Empty: none (fine for tests).
     [string]$ModelPath = "",
     [string]$Output = ""
 )
@@ -68,6 +68,7 @@ if (-not (Test-Path (Join-Path $publishDir "e_sqlite3.dll"))) { throw "e_sqlite3
 if ($ModelPath) {
     Write-Host "[2/5] Copying model..."
     New-Item -ItemType Directory -Force -Path (Join-Path $publishDir "models") | Out-Null
+    if (-not (Test-Path $ModelPath)) { throw "No layout model at $ModelPath" }
     Copy-Item $ModelPath -Destination (Join-Path $publishDir "models") -Force
 } else {
     Write-Host "[2/5] No model bundled."

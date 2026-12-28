@@ -29,6 +29,20 @@ may give noticeably better detections:
   own class.
 - **Multi-language pages** — Heron's training data is broader.
 
+### Processors without VNNI
+
+The compact Heron-INT8 model relies on VNNI, a set of processor instructions
+found in Intel processors from about Ice Lake and AMD processors from Zen 4. On
+an older x86-64 processor it still finds text and headings, but misses
+**equations, captions and titles** without any error.
+
+RailReader2 checks the processor at startup. Without VNNI it uses the bundled
+PP-DocLayoutV4 model instead, and **Settings → Models** (advanced view) says so.
+If you prefer Heron there, download its full-size model (~164 MB, slower) under
+**Settings → Layout Model**. ARM processors are not affected.
+
+### The alternative
+
 PP-DocLayoutV3 remains available as an alternative:
 
 - **Native reading order** — PP-DocLayoutV3 includes reading order in its

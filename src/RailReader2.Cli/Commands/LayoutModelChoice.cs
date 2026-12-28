@@ -1,7 +1,9 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using RailReader.Core;
+using RailReader.Core.Models;
 using RailReader.Core.Services;
+using RailReader2.Services;
 
 namespace RailReader.Cli.Commands;
 
@@ -20,9 +22,6 @@ internal static partial class LayoutModelChoice
     /// here makes <see cref="LoadChoice"/> fail to parse the file and silently fall back to Heron.</summary>
     internal enum Builtin { PpDocLayoutV3 = 0, Heron = 1, PpDocLayoutS = 2, PpDocLayoutV4 = 3 }
 
-    internal const string HeronFileName = "docling-layout-heron-int8.onnx";
-    private const string HeronLegacyFileName = "docling-layout-heron.onnx";
-
     /// <summary>Returns the user's analyzer choice, or Heron if no config / parse error.</summary>
     internal static Builtin LoadChoice()
     {
@@ -40,42 +39,16 @@ internal static partial class LayoutModelChoice
         }
     }
 
-    /// <summary>Probe locations for the Heron model, in priority order.</summary>
-    internal static string? FindHeronModelPath()
-    {
-        var path = LayoutModelLocator.FindModelPath(HeronFileName);
-        if (path != null) return path;
-
-        // Backward compat: probe for the old FP32 filename
-        return LayoutModelLocator.FindModelPath(HeronLegacyFileName);
-    }
-
-    /// <summary>
-    /// The model to load for <paramref name="choice"/> on CPU and its descriptor, or null if not on
-    /// disk. PP-DocLayoutV4 probes its INT8 (CPU) file, then its FP32 (GPU) file.
-    /// </summary>
+    /// <summary>The model to load for <paramref name="choice"/> on this CPU and its descriptor, or null if not
+    /// on disk (<see cref="LayoutCpuModels"/>, shared with the app).</summary>
     internal static (string Path, LayoutModelDescriptor Descriptor)? Locate(Builtin choice)
-    {
-        if (choice == Builtin.Heron)
+        => LayoutCpuModels.Locate(choice switch
         {
-            // The INT8 file, else the legacy filename — which is the FP32 model, so it is loaded with
-            // the FP32 descriptor (runs on CPU, more slowly).
-            if (LayoutModelLocator.FindModelPath(HeronFileName) is { } int8) return (int8, LayoutModelRegistry.HeronInt8);
-            return LayoutModelLocator.FindModelPath(HeronLegacyFileName) is { } fp32 ? (fp32, LayoutModelRegistry.Heron) : null;
-        }
-        LayoutModelDescriptor[] candidates = choice switch
-        {
-            Builtin.PpDocLayoutV4 => [LayoutModelRegistry.PPDocLayoutV4Int8, LayoutModelRegistry.PPDocLayoutV4],
-            Builtin.PpDocLayoutS => [LayoutModelRegistry.PPDocLayoutS],
-            _ => [LayoutModelRegistry.PPDocLayoutV3],
-        };
-        foreach (var desc in candidates)
-        {
-            if (LayoutModelLocator.FindModelPath(desc) is { } path)
-                return (path, desc);
-        }
-        return null;
-    }
+            Builtin.Heron => LayoutModelArchitecture.Heron,
+            Builtin.PpDocLayoutS => LayoutModelArchitecture.PPDocLayoutS,
+            Builtin.PpDocLayoutV4 => LayoutModelArchitecture.PPDocLayoutV4,
+            _ => LayoutModelArchitecture.PPDocLayoutV3,
+        });
 
     /// <summary>
     /// Candidates for <paramref name="choice"/>, closest first — the same order as the GUI's
