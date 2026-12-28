@@ -1,3 +1,4 @@
+using RailReader2.Services;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
@@ -173,7 +174,7 @@ public partial class UpdateDialog : Window
 
     private string ReleasePage => _result?.Manifest?.ReleaseUrl is { Length: > 0 } url ? url : UpdateFeed.ReleasesPage;
 
-    private async void OnPrimaryClick(object? sender, RoutedEventArgs e)
+    private void OnPrimaryClick(object? sender, RoutedEventArgs e) => UiTask.Run("Update", async () =>
     {
         switch (_step)
         {
@@ -192,7 +193,11 @@ public partial class UpdateDialog : Window
                 _vm?.FinishUpdate(p, restartNow: true);
                 break;
         }
-    }
+    }, _ =>
+    {
+        _result = UpdateCheckResult.Fail("Something went wrong. See the log for details.");
+        Set(Step.Failed);
+    });
 
     private void OnSecondaryClick(object? sender, RoutedEventArgs e)
     {

@@ -2,6 +2,7 @@ using System.Reflection;
 using Avalonia.Controls;
 using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
+using RailReader2.Services;
 
 namespace RailReader2.Views;
 
@@ -41,7 +42,7 @@ public partial class AboutDialog : Window
         }
     }
 
-    private async void OnCopyLogPath(object? sender, RoutedEventArgs e)
+    private void OnCopyLogPath(object? sender, RoutedEventArgs e) => UiTask.Run("About: Copy log path", async () =>
     {
         if (_logFilePath is null) return;
         var clipboard = TopLevel.GetTopLevel(this)?.Clipboard;
@@ -55,5 +56,5 @@ public partial class AboutDialog : Window
                 tb.Opacity = 0.5;
             }
         }
-    }
+    });
 }

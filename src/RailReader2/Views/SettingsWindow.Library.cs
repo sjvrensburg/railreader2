@@ -1,6 +1,7 @@
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using RailReader2.Library;
+using RailReader2.Services;
 
 namespace RailReader2.Views;
 
@@ -54,7 +55,7 @@ public partial class SettingsWindow
         }
     }
 
-    private async void OnLibraryRebuild(object? sender, RoutedEventArgs e)
+    private void OnLibraryRebuild(object? sender, RoutedEventArgs e) => UiTask.Run("Library: Rebuild", async () =>
     {
         if (Vm is not { } vm) return;
         var ok = await new ConfirmDialog("Rebuild the library index?",
@@ -63,9 +64,9 @@ public partial class SettingsWindow
         if (ok != true) return;
         vm.RebuildLibrary();
         LibraryStatusText.Text = "Rebuilding…";
-    }
+    }, _ => LibraryStatusText.Text = "Couldn't rebuild the index — see the log for details.");
 
-    private async void OnLibraryClear(object? sender, RoutedEventArgs e)
+    private void OnLibraryClear(object? sender, RoutedEventArgs e) => UiTask.Run("Library: Clear", async () =>
     {
         if (Vm is not { } vm) return;
         var ok = await new ConfirmDialog("Clear the library index?",
@@ -74,5 +75,5 @@ public partial class SettingsWindow
         if (ok != true) return;
         vm.ClearLibrary();
         LibraryStatusText.Text = "Clearing…";
-    }
+    }, _ => LibraryStatusText.Text = "Couldn't clear the index — see the log for details.");
 }

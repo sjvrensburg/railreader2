@@ -1686,7 +1686,7 @@ public partial class SettingsWindow : Window
         UpdateModelsOverview();
     }
 
-    private async void OnResetDefaults(object? sender, RoutedEventArgs e)
+    private void OnResetDefaults(object? sender, RoutedEventArgs e) => UiTask.Run("Settings: Reset", async () =>
     {
         if (Vm is not { } vm) return;
         // Resetting persists immediately (OnConfigChanged saves) and clears the VLM API key,
@@ -1755,10 +1755,10 @@ public partial class SettingsWindow : Window
         ocrPrefs.Accelerator = AcceleratorPreference.Cpu;
         ocrPrefs.Save();
         _loading = true;
-        LoadFromConfig();
-        _loading = false;
+        try { LoadFromConfig(); }
+        finally { _loading = false; }
         vm.OnConfigChanged();
-    }
+    });
 
     private void OnVlmTextChanged(object? sender, TextChangedEventArgs e) => SaveToConfig();
 
