@@ -13,56 +13,58 @@
                 <Button DockPanel.Dock="Right"
                         ToolTip.Tip="Clear Search (Esc)"
                         a:AutomationProperties.Name="Clear search"
-                        Width="26" Height="26"
+                        MinWidth="26" MinHeight="26"
                         HorizontalContentAlignment="Center"
                         VerticalContentAlignment="Center"
-                        Padding="0" Margin="4,0,0,0"
+                        Padding="2" Margin="4,0,0,0"
                         Click="OnClearSearchClick">
                     <c:Icon Data="{StaticResource IconClose}" />
                 </Button>
                 <TextBox Name="SearchInput" PlaceholderText="Find..." />
             </DockPanel>
-            <StackPanel Orientation="Horizontal" Spacing="4" Margin="0,4,0,0">
+            <!-- Wraps, so the match buttons stay reachable at a large font scale or in a narrow panel. -->
+            <WrapPanel ItemSpacing="4" LineSpacing="4" Margin="0,4,0,0">
                 <ToggleButton Name="CaseSensitiveToggle"
                               Content="Aa"
                               ToolTip.Tip="Case Sensitive"
-                              Width="32" Height="26"
+                              MinWidth="32" MinHeight="26"
                               HorizontalContentAlignment="Center"
                               VerticalContentAlignment="Center"
-                              Padding="0" />
+                              Padding="4,0" />
                 <ToggleButton Name="RegexToggle"
                               Content=".*"
                               ToolTip.Tip="Regex"
-                              Width="32" Height="26"
+                              MinWidth="32" MinHeight="26"
                               HorizontalContentAlignment="Center"
                               VerticalContentAlignment="Center"
-                              Padding="0" />
+                              Padding="4,0" />
                 <TextBlock Name="SearchMatchCount"
                            Text=""
                            VerticalAlignment="Center"
-                           Opacity="0.7"
-                           Margin="4,0" />
-                <Button Name="PrevMatchBtn"
-                        ToolTip.Tip="Previous Match"
-                        a:AutomationProperties.Name="Previous match"
-                        Width="26" Height="26"
-                        HorizontalContentAlignment="Center"
-                        VerticalContentAlignment="Center"
-                        Padding="0"
-                        Click="OnPrevMatchClick">
-                    <c:Icon Data="{StaticResource IconChevronUp}" />
-                </Button>
-                <Button Name="NextMatchBtn"
-                        ToolTip.Tip="Next Match"
-                        a:AutomationProperties.Name="Next match"
-                        Width="26" Height="26"
-                        HorizontalContentAlignment="Center"
-                        VerticalContentAlignment="Center"
-                        Padding="0"
-                        Click="OnNextMatchClick">
-                    <c:Icon Data="{StaticResource IconChevronDown}" />
-                </Button>
-            </StackPanel>
+                           Opacity="0.7" />
+                <StackPanel Orientation="Horizontal" Spacing="4">
+                    <Button Name="PrevMatchBtn"
+                            ToolTip.Tip="Previous Match"
+                            a:AutomationProperties.Name="Previous match"
+                            MinWidth="26" MinHeight="26"
+                            HorizontalContentAlignment="Center"
+                            VerticalContentAlignment="Center"
+                            Padding="2"
+                            Click="OnPrevMatchClick">
+                        <c:Icon Data="{StaticResource IconChevronUp}" />
+                    </Button>
+                    <Button Name="NextMatchBtn"
+                            ToolTip.Tip="Next Match"
+                            a:AutomationProperties.Name="Next match"
+                            MinWidth="26" MinHeight="26"
+                            HorizontalContentAlignment="Center"
+                            VerticalContentAlignment="Center"
+                            Padding="2"
+                            Click="OnNextMatchClick">
+                        <c:Icon Data="{StaticResource IconChevronDown}" />
+                    </Button>
+                </StackPanel>
+            </WrapPanel>
             <HyperlinkButton Content="Search all documents ↗" Padding="2,2" Margin="0,2,0,0"
                              ToolTip.Tip="Search every document you have opened (Ctrl+Shift+F)"
                              Click="OnSearchLibraryClick" />

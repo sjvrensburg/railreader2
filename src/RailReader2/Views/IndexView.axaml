@@ -11,7 +11,7 @@
             <Button Name="ScanAllButton" Content="Scan All"
                     DockPanel.Dock="Right"
                     Click="OnScanAllClick"
-                    Height="26" Padding="8,0"
+                    MinHeight="26" Padding="8,0"
                     VerticalAlignment="Center"
                     VerticalContentAlignment="Center" />
             <ComboBox Name="CategoryFilter"
