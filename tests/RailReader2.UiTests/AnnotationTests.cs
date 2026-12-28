@@ -34,4 +34,20 @@ public class AnnotationTests
         Assert.Equal(200, rect.W, 2.0);
         Assert.Equal(100, rect.H, 2.0);
     });
+
+    // Spaces with no height once broke a line without descenders into one rectangle per word (RailReaderCore#259).
+    [Fact]
+    public void A_highlight_over_one_line_is_one_rectangle() => UiThread.Run(() =>
+    {
+        using var app = new AppSession();
+        app.Open(app.WriteLinePdf("HIT THE MILL vix next line"));
+
+        app.Press(PhysicalKey.E, RawInputModifiers.Control);
+        app.Press(PhysicalKey.Digit1); // Highlight
+        app.DragOnPage(new Point(74, 96), new Point(205, 96));
+
+        var highlight = Assert.IsType<HighlightAnnotation>(Assert.Single(app.Tab.Annotations.Pages[0]));
+        var rect = Assert.Single(highlight.Rects);
+        Assert.True(rect.W > 100, $"The highlight is only {rect.W} wide.");
+    });
 }

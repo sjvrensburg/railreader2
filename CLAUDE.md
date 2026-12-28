@@ -4,7 +4,7 @@ Guidance for Claude Code when working in this repository. Per-feature detail is 
 
 ## Project Overview
 
-**railreader2** is a desktop PDF viewer with AI-guided "rail reading" for high magnification viewing. C# on .NET 10, Avalonia 12 (UI), PDFium (PDF rasterisation), SkiaSharp 3 (GPU rendering through Avalonia's Skia backend) and ONNX layout detection (Docling Heron INT8 by default; PP-DocLayoutV4 is bundled too, PP-DocLayoutV3 (legacy) and PP-S are downloads).
+**railreader2** is a desktop PDF viewer with AI-guided "rail reading" for high magnification viewing. C# on .NET 10, Avalonia 12 (UI), PDFium (PDF rasterisation), SkiaSharp 3 (GPU rendering through Avalonia's Skia backend) and ONNX layout detection (Docling Heron INT8 by default, the only bundled model; PP-DocLayoutV4, PP-DocLayoutV3 (legacy) and PP-S are downloads).
 
 ## Build and Development Commands
 
