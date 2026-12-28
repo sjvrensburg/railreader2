@@ -13,6 +13,12 @@ env:
   DOTNET_CLI_TELEMETRY_OPTOUT: true
 
 jobs:
+  # The same checks as every push, on the tagged commit. They run beside the builds; the release job waits for both.
+  test:
+    uses: ./.github/workflows/test.yml
+    permissions:
+      contents: read
+
   download-model:
     runs-on: ubuntu-24.04
     steps:
@@ -75,7 +81,14 @@ jobs:
 
       - name: Download appimagetool
         run: |
-          curl -fL --retry 3 --retry-delay 5 -o appimagetool https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
+          # Pinned with their hashes. Without --runtime-file, appimagetool fetches whatever type2-runtime's
+          # "continuous" build is that day, and that runtime is the first code every AppImage user runs.
+          curl -fL --retry 3 --retry-delay 5 -o appimagetool https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage
+          curl -fL --retry 3 --retry-delay 5 -o appimage-runtime https://github.com/AppImage/type2-runtime/releases/download/20251108/runtime-x86_64
+          sha256sum -c - <<'EOF'
+          ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0  appimagetool
+          2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d  appimage-runtime
+          EOF
           chmod +x appimagetool
 
       - name: Build AppImage
@@ -135,6 +148,7 @@ jobs:
           # AppImages are for Linux (AppImage catalog naming rule).
           ARCH=x86_64 ./appimagetool --comp zstd \
             --mksquashfs-opt -Xcompression-level --mksquashfs-opt 19 \
+            --runtime-file appimage-runtime \
             -u "gh-releases-zsync|sjvrensburg|railreader2|latest|railreader2-x86_64.AppImage.zsync" \
             AppDir railreader2-x86_64.AppImage
           test -s railreader2-x86_64.AppImage.zsync || { echo "zsync file was not generated"; exit 1; }
@@ -343,7 +357,7 @@ jobs:
           retention-days: 1
 
   release:
-    needs: [build-linux, build-windows, build-cli-linux, build-cli-windows]
+    needs: [test, build-linux, build-windows, build-cli-linux, build-cli-windows]
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v6
