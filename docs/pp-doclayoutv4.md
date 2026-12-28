@@ -64,7 +64,7 @@ installed, V4 runs it on the CPU too, more slowly.
 
 | File | URL |
 |---|---|
-| `PP-DocLayoutV4-int8.onnx` | https://huggingface.co/stefanj0/PP-DocLayoutV4-int8-onnx/resolve/main/PP-DocLayoutV4-int8.onnx |
+| `PP-DocLayoutV4-int8.onnx` (save it under this name) | https://huggingface.co/stefanj0/PP-DocLayoutV4-int8-onnx/resolve/main/PP-DocLayoutV4-int8-v2.onnx |
 | `PP-DocLayoutV4.onnx` | https://huggingface.co/stefanj0/PP-DocLayoutV4-ONNX/resolve/main/PP-DocLayoutV4.onnx |
 
 These are ONNX exports of

@@ -34,7 +34,7 @@ download_heron_int8() {
         return
     fi
     echo "Downloading Docling Heron INT8 (~66 MB)..."
-    curl -L -o "$path" \
+    curl -fL -o "$path" \
         "https://huggingface.co/stefanj0/docling-layout-heron-int8-onnx/resolve/main/docling-layout-heron-int8.onnx"
     echo "Downloaded to $path ($(du -h "$path" | cut -f1))"
 }
@@ -76,10 +76,12 @@ download_verified() {
 
 # PP-DocLayoutV4 — our ONNX exports of PaddlePaddle/PP-DocLayoutV4_safetensors
 # (RailReaderCore tools/v4-probe). SHA-256s match RailReaderCore's LayoutModelRegistry.
+# The INT8 file is v2 on the hub (the first build misses page tilt) and keeps the same local name;
+# an older copy doesn't match the hash, so running this again replaces it.
 download_v4() {
     download_verified "PP-DocLayoutV4 INT8 (~62 MB)" "$MODEL_DIR/PP-DocLayoutV4-int8.onnx" \
-        "https://huggingface.co/stefanj0/PP-DocLayoutV4-int8-onnx/resolve/main/PP-DocLayoutV4-int8.onnx" \
-        6aba7c07184817d66abe2677ee0f59b67751a8da5ff9b41acc075f19719f9b07
+        "https://huggingface.co/stefanj0/PP-DocLayoutV4-int8-onnx/resolve/main/PP-DocLayoutV4-int8-v2.onnx" \
+        1fb0d383267d168e4ce2d7970ad56264517d5538d149d24440f27cdbe01bd186
 }
 
 download_v4_gpu() {
@@ -95,7 +97,7 @@ download_ppdoc() {
         return
     fi
     echo "Downloading PP-DocLayoutV3 (~50 MB)..."
-    curl -L -o "$path" \
+    curl -fL -o "$path" \
         "https://huggingface.co/alex-dinh/PP-DocLayoutV3-ONNX/resolve/main/PP-DocLayoutV3.onnx"
     echo "Downloaded to $path ($(du -h "$path" | cut -f1))"
 }
@@ -110,7 +112,7 @@ download_heron_gpu() {
         return
     fi
     echo "Downloading Docling Heron FP32, for GPU (~164 MB)..."
-    curl -L -o "$path" \
+    curl -fL -o "$path" \
         "https://huggingface.co/docling-project/docling-layout-heron-onnx/resolve/main/model.onnx"
     echo "Downloaded to $path ($(du -h "$path" | cut -f1))"
 }
@@ -124,7 +126,7 @@ download_heron_fp16() {
         return
     fi
     echo "Downloading Docling Heron FP16 (~86 MB)..."
-    curl -L -o "$path" \
+    curl -fL -o "$path" \
         "https://huggingface.co/stefanj0/docling-layout-heron-fp16-onnx/resolve/main/docling-layout-heron-fp16.onnx"
     echo "Downloaded to $path ($(du -h "$path" | cut -f1))"
 }
@@ -139,7 +141,7 @@ download_ppdoc_fp16() {
         return
     fi
     echo "Downloading PP-DocLayoutV3 FP16 (~68 MB)..."
-    curl -L -o "$path" \
+    curl -fL -o "$path" \
         "https://huggingface.co/stefanj0/PP-DocLayoutV3-FP16-ONNX/resolve/main/PP-DocLayoutV3-fp16.onnx"
     echo "Downloaded to $path ($(du -h "$path" | cut -f1))"
 }
