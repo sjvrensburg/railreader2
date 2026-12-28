@@ -1,8 +1,10 @@
 # Using PP-DocLayoutV4 as the Layout Model
 
-RailReader2 ships with **Docling Heron-INT8** as its bundled layout model.
-**PP-DocLayoutV4** is an optional download from the PaddleOCR family (released
-December 2026). It succeeds PP-DocLayoutV3: if you use V3, switch to V4.
+RailReader2 ships with **Docling Heron-INT8** as its default layout model.
+**PP-DocLayoutV4**, from the PaddleOCR family (released December 2026), is
+bundled beside it (INT8, for the CPU). You can choose it for every document, and
+RailReader2 uses it by itself on processors that
+[can't run Heron-INT8 correctly](heron-layout-model.md#processors-without-vnni). It succeeds PP-DocLayoutV3: if you use V3, switch to V4.
 
 ---
 

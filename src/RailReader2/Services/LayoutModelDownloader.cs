@@ -21,15 +21,9 @@ public static class LayoutModelDownloader
 {
     private static readonly HttpClient Http = new() { Timeout = Timeout.InfiniteTimeSpan };
 
-    /// <summary>Maps a built-in analyzer choice to its (CPU) model descriptor.</summary>
-    public static LayoutModelDescriptor? DescriptorFor(BuiltinAnalyzer choice) => choice switch
-    {
-        BuiltinAnalyzer.PpDocLayoutV3 => LayoutModelRegistry.PPDocLayoutV3,
-        BuiltinAnalyzer.Heron => LayoutModelRegistry.HeronInt8,
-        BuiltinAnalyzer.PpDocLayoutS => LayoutModelRegistry.PPDocLayoutS,
-        BuiltinAnalyzer.PpDocLayoutV4 => LayoutModelRegistry.PPDocLayoutV4Int8,
-        _ => null,
-    };
+    /// <summary>The CPU model file to download for a built-in choice (on a CPU without VNNI, Heron's is FP32).</summary>
+    public static LayoutModelDescriptor? DescriptorFor(BuiltinAnalyzer choice)
+        => LayoutCpuModels.FilesFor(CustomLayoutModelLoader.ArchitectureOf(choice), LayoutCpuModels.HeronInt8IsSafe)[0];
 
     /// <summary>Maps a built-in analyzer choice to the model descriptor
     /// <see cref="LayoutModelRegistry.Resolve"/> actually hands the WebGPU execution

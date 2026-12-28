@@ -1298,8 +1298,8 @@
 
       <h3>ONNX model</h3>
       <p>
-        The CLI uses the Docling Heron-INT8 ONNX layout model by default, with PP-DocLayoutV3
-        available as an alternative. If the GUI is installed, the CLI finds the models automatically
+        The CLI uses the layout model chosen in the app (Docling Heron-INT8 by default;
+        PP-DocLayoutV4, PP-DocLayout-S and PP-DocLayoutV3 are alternatives). If the GUI is installed, the CLI finds the models automatically
         from the shared cache. If the GUI isn't installed, download the models by running
         <code>./scripts/download-model.sh</code> from source. The <code>structure</code> command
         works without the model but skips layout analysis.
@@ -1649,8 +1649,9 @@ railreader2-cli library status [--documents]</code></pre>
           centred horizontally when narrower than the viewport; headings are excluded by default so they
           stay left-aligned with surrounding text).</li>
         <li><strong>Layout Model:</strong> Choose between Docling Heron-INT8 (default, bundled, ~66 MB),
-          PP-DocLayoutV3 (~125 MB, model-supplied reading order), and the lightweight PP-DocLayout-S,
-          with a <strong>Download model</strong> button. See the
+          PP-DocLayoutV4 (bundled, ~62 MB; the model decides reading order, and it replaces Heron
+          automatically on <a href="heron-layout-model.md#processors-without-vnni">older processors</a>),
+          the lightweight PP-DocLayout-S, and PP-DocLayoutV3 (legacy, superseded by V4), with a <strong>Download model</strong> button. See the
           <a href="heron-layout-model.md">layout model guide</a> for trade-offs.
           <strong>Custom layout model:</strong> optionally replace the built-in model with your own ONNX
           (PP-style I/O contract) + class-mapping JSON. Changing the model needs a restart.</li>
