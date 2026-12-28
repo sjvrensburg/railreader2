@@ -610,7 +610,7 @@
                         <TextBlock Classes="section first" Text="Layout Model" />
                         <Separator />
                         <TextBlock Classes="hint"
-                                   Text="Docling Heron (INT8, ~66 MB) is the default model, with 17 layout classes. PP-DocLayoutV4 (INT8, ~62 MB) lets the model decide reading order and orders text best — but it splits screenshots of apps into their individual controls, so prefer Heron for manuals and how-to guides. PP-DocLayout-S (lightweight) and PP-DocLayoutV3 (legacy, superseded by V4) are also available. Heron and V4 ship with the app; for another, select it below and press Download. Downloads are saved to your config folder, so they work even from a read-only AppImage." />
+                                   Text="Docling Heron (INT8, ~66 MB) is the default model, with 17 layout classes. PP-DocLayoutV4 (INT8, ~62 MB) lets the model decide reading order and orders text best — but it splits screenshots of apps into their individual controls, so prefer Heron for manuals and how-to guides. PP-DocLayout-S (lightweight) and PP-DocLayoutV3 (legacy, superseded by V4) are also available. Heron ships with the app; for another model, select it below and press Download. Downloads are saved to your config folder, so they work even from a read-only AppImage." />
                         <Grid ColumnDefinitions="Auto,8,*" RowDefinitions="Auto" Margin="0,4,0,0">
                             <TextBlock Grid.Column="0" Text="Model:" VerticalAlignment="Center" />
                             <ComboBox Grid.Column="2" Name="BuiltinAnalyzerCombo"

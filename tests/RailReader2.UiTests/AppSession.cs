@@ -39,6 +39,19 @@ internal sealed class AppSession : IDisposable
         LogState($"opened {Path.GetFileName(path)} ({new FileInfo(path).Length} bytes)");
     }
 
+    /// <summary>Writes a one-page PDF with a single line of 12 pt text, its baseline at (72, 100).</summary>
+    public string WriteLinePdf(string text)
+    {
+        var path = Path.Combine(_folder, $"{Guid.NewGuid():N}.pdf");
+        using var document = SKDocument.CreatePdf(path);
+        using var font = new SKFont(SKTypeface.Default, 12);
+        using var paint = new SKPaint { Color = SKColors.Black };
+        document.BeginPage(612, 792).DrawText(text, 72, 100, font, paint);
+        document.EndPage();
+        document.Close();
+        return path;
+    }
+
     /// <summary>Writes a PDF whose pages are plain paragraphs of text.</summary>
     public string WritePdf(int pages = 3)
     {

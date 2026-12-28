@@ -22,9 +22,9 @@ jobs:
   download-model:
     runs-on: ubuntu-24.04
     steps:
-      # Every package bundles both: Heron INT8 (the default) and PP-DocLayoutV4 INT8, so a reader can switch
-      # without a download. The hashes are LayoutModelRegistry's; a mismatch fails the release.
-      - name: Download ONNX models
+      # Every package bundles Heron INT8 (the default) only; the app downloads the other models on request.
+      # The hash is LayoutModelRegistry's; a mismatch fails the release.
+      - name: Download ONNX model
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
         run: |
@@ -36,9 +36,6 @@ jobs:
           fetch docling-layout-heron-int8.onnx \
             https://huggingface.co/stefanj0/docling-layout-heron-int8-onnx/resolve/main/docling-layout-heron-int8.onnx \
             087ed4fa1ae3ee03003d8f02f8e5c4d1497cb45e4122e62dfa531acbbe841364
-          fetch PP-DocLayoutV4-int8.onnx \
-            https://huggingface.co/stefanj0/PP-DocLayoutV4-int8-onnx/resolve/main/PP-DocLayoutV4-int8-v2.onnx \
-            1fb0d383267d168e4ce2d7970ad56264517d5538d149d24440f27cdbe01bd186
 
       - name: Upload model artifact
         uses: actions/upload-artifact@v7
