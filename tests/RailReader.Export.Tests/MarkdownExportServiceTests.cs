@@ -14,7 +14,7 @@ public class MarkdownExportServiceTests
         // This test verifies the plain-text fallback path works when
         // no ONNX model is available. We use a real PDF service with
         // a minimal test PDF.
-        var factory = new TestPdfServiceFactory();
+        using var factory = new TestPdfServiceFactory();
         var service = new MarkdownExportService(factory.Factory);
 
         var output = new StringWriter();
@@ -39,7 +39,7 @@ public class MarkdownExportServiceTests
     [Fact]
     public async Task Export_WithPageRange_RespectsRange()
     {
-        var factory = new TestPdfServiceFactory();
+        using var factory = new TestPdfServiceFactory();
         var service = new MarkdownExportService(factory.Factory);
 
         var output = new StringWriter();
@@ -62,7 +62,7 @@ public class MarkdownExportServiceTests
     [Fact]
     public async Task Export_ReportsProgress()
     {
-        var factory = new TestPdfServiceFactory();
+        using var factory = new TestPdfServiceFactory();
         var service = new MarkdownExportService(factory.Factory);
 
         var progress = new TestProgress();
@@ -86,7 +86,7 @@ public class MarkdownExportServiceTests
     [Fact]
     public async Task Export_InvalidPageRange_Throws()
     {
-        var factory = new TestPdfServiceFactory();
+        using var factory = new TestPdfServiceFactory();
         var service = new MarkdownExportService(factory.Factory);
 
         var options = new MarkdownExportOptions
@@ -102,7 +102,7 @@ public class MarkdownExportServiceTests
     [Fact]
     public async Task Export_Cancellation_Throws()
     {
-        var factory = new TestPdfServiceFactory();
+        using var factory = new TestPdfServiceFactory();
         var service = new MarkdownExportService(factory.Factory);
 
         var cts = new CancellationTokenSource();
@@ -120,7 +120,7 @@ public class MarkdownExportServiceTests
     [Fact]
     public async Task Export_NoPageBreaks_OmitsMarkers()
     {
-        var factory = new TestPdfServiceFactory(pageCount: 2);
+        using var factory = new TestPdfServiceFactory(pageCount: 2);
         var service = new MarkdownExportService(factory.Factory);
 
         var output = new StringWriter();
