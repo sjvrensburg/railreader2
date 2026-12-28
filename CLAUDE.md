@@ -28,8 +28,9 @@ dotnet run -c Release --project src/RailReader2.Cli -- vlm <pdf> --output vlm.js
 dotnet run -c Release --project src/RailReader2.Cli -- export <pdf> --no-vlm --output doc.md
 dotnet run -c Release --project src/RailReader2.Cli -- ocr <pdf> --pack tiny        # writes <name>_ocr.pdf
 
-# Run tests (Export is the test project in this repo; Core tests live upstream in RailReaderCore)
-dotnet test tests/RailReader.Export.Tests
+# Run tests (Core tests live upstream in RailReaderCore)
+dotnet test tests/RailReader.Export.Tests      # export, CLI, library, updates, services
+dotnet test tests/RailReader2.UiTests          # the real window, headless
 
 # Run specific test class
 dotnet test tests/RailReader.Export.Tests --filter "ClassName=RailReader.Export.Tests.HeadingLevelResolverTests"
@@ -62,7 +63,8 @@ RailReader2.slnx                  # Default: app + CLI + screenshot tool + tests
 ├── src/RailReader2.Mcp/           # railreader2-mcp: small NativeAOT MCP server (Library-only) that ships inside the app's packages
 ├── src/RailReader2.Shared/       # OcrTextLayer, PortalSet, ViewRotationStore, ReadingPackage — shared by app + CLI (Core-only)
 ├── src/Tools/RenderHarness.Headless/ # Headless doc-screenshot generator (references the GUI project)
-└── tests/RailReader.Export.Tests/ # xUnit tests for the upstream Export package (Core tests live upstream)
+├── tests/RailReader.Export.Tests/ # xUnit tests for the upstream Export package (Core tests live upstream)
+└── tests/RailReader2.UiTests/    # xUnit tests that drive the real main window under Avalonia.Headless
 ```
 
 The portable core — `RailReader.Core`, `RailReader.Core.Pdfium`, `RailReader.Core.Analysis`, `RailReader.Core.Analysis.WebGpu`, `RailReader.Renderer.Skia`, `RailReader.Core.Vlm.OpenAI`, `RailReader.Core.Ocr.RapidOcr`, `RailReader.Export` — lives in the separate [RailReaderCore](https://github.com/sjvrensburg/RailReaderCore) repository and is consumed here as NuGet packages. All references in this document to types like `DocumentController`, `DocumentModel`, `Viewport`, `AppConfig`, `AnnotationService`, `LayoutAnalyzer`, `SkiaPdfService`, `OverlayRenderer`, `RailReaderLogging`, etc. resolve through those packages. (Core's per-document model is `DocumentModel` — older code/notes may call it `DocumentState`.) Logger bootstrap goes via `RailReaderLogging.Logger = new ConsoleLogger();` once at startup.
@@ -85,8 +87,9 @@ Thin wrapper delegating all logic to `DocumentController`/`DocumentModel` in Cor
 
 ### Tests
 
-One test project in this repo:
+Two test projects in this repo:
 - `tests/RailReader.Export.Tests/` — HeadingLevelResolver (outline matching, depth clamping, Levenshtein), PageMarkdownBuilder (all block types, annotations, plain-text fallback), MarkdownExportService (end-to-end with real PDFs: plain-text fallback, page range, progress reporting, cancellation, page break options). References both Core and Renderer.Skia (the latter for SkiaSharp-generated test PDFs).
+- `tests/RailReader2.UiTests/` — the real `MainWindow` + view model under Avalonia.Headless with real Skia drawing: page keys and rail mode, tabs and split panes, annotations (draw/undo/reopen), Settings pages and reset, side-panel layout at font scales 1.0 and 2.0. A test body runs inside `UiThread.Run` and uses `AppSession` (key presses, drags, generated PDFs); wait with `UiThread.WaitFor`, never a fixed sleep. The config folder is redirected to a temp one through Core's internal test hook — **setting `XDG_CONFIG_HOME` does not redirect it**, so the RenderHarness writes to the real one unless `HOME` is changed. A failing test prints the recent app log. Tests pass with or without a layout model on disk (CI has none).
 
 Tests for the portable core (DocumentController, Camera, Annotations, AppConfig, RailNav, SearchService, etc.) live in the upstream [RailReaderCore](https://github.com/sjvrensburg/RailReaderCore) repo, not here.
 

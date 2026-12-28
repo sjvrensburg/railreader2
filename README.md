@@ -246,7 +246,7 @@ RailReader2 is a .NET 10 / [Avalonia](https://avaloniaui.net/) app. The reading 
 ./scripts/download-model.sh                               # layout models (Heron INT8 + PP-DocLayoutV3)
 dotnet build RailReader2.slnx                             # build app + CLI + tests
 dotnet run -c Release --project src/RailReader2 -- paper.pdf
-dotnet test tests/RailReader.Export.Tests
+dotnet test RailReader2.slnx
 dotnet publish src/RailReader2 -c Release -r linux-x64 --self-contained   # or win-x64
 ```
 
