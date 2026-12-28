@@ -5,6 +5,7 @@ using Avalonia.Platform.Storage;
 using RailReader.Core;
 using RailReader2.Library;
 using RailReader2.Library.Mcp;
+using RailReader2.Services;
 using RailReader2.Services.Updates;
 
 namespace RailReader2.Views;
@@ -155,16 +156,16 @@ public partial class SettingsWindow
         }
     }
 
-    private async void OnAiCopySetup(object? sender, RoutedEventArgs e)
+    private void OnAiCopySetup(object? sender, RoutedEventArgs e) => UiTask.Run("AI tools: Copy setup", async () =>
     {
         if (_mcpServer is not { } s || Clipboard is not { } clipboard) return;
         string text = "For Claude Desktop and most MCP clients (their mcpServers setting):\n\n" + s.ToJsonSnippet()
             + "\n\nFor Claude Code:\n\n" + s.ClaudeCodeAddCommand() + "\n";
         await clipboard.SetTextAsync(text);
         AiToolsStatusText.Text = "Copied the setup to the clipboard.";
-    }
+    }, _ => AiToolsStatusText.Text = "Couldn't copy the setup — see the log for details.");
 
-    private async void OnAiHideFolder(object? sender, RoutedEventArgs e)
+    private void OnAiHideFolder(object? sender, RoutedEventArgs e) => UiTask.Run("AI tools: Hide folder", async () =>
     {
         var picked = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
         {
@@ -178,7 +179,7 @@ public partial class SettingsWindow
             RailReaderLogging.Logger.Error("[AI tools] saving preferences failed", ex);
             AiToolsStatusText.Text = "Couldn't save that change — see the log for details.";
         }
-    }
+    }, _ => AiToolsStatusText.Text = "Couldn't hide a folder — see the log for details.");
 
     private void RefreshHidden(AiToolsPreferences prefs)
     {
@@ -243,7 +244,7 @@ public partial class SettingsWindow
         }
     }
 
-    private async void OnAiUnhideAll(object? sender, RoutedEventArgs e)
+    private void OnAiUnhideAll(object? sender, RoutedEventArgs e) => UiTask.Run("AI tools: Unhide all", async () =>
     {
         int count = AiToolsPreferences.Load().HiddenDocuments.Count;
         if (count == 0) return;
@@ -253,7 +254,7 @@ public partial class SettingsWindow
             "Unhide All") { FontSize = FontSize };
         if (await confirm.ShowDialog<bool>(this) != true) return;
         SaveHidden(p => p.HiddenDocuments.Clear(), _ => "No documents are hidden on their own now; documents in hidden folders stay hidden.");
-    }
+    }, _ => AiToolsStatusText.Text = "Couldn't unhide the documents — see the log for details.");
 
     private void SaveHidden(Action<AiToolsPreferences> change, Func<AiToolsPreferences, string> done)
     {

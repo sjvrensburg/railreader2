@@ -803,7 +803,7 @@ railreader2-cli references <pdf> [options]
 | Option | Description |
 |--------|-------------|
 | `--pages <range>` | Pages to analyse (default: all) |
-| `--layout <model>` | Layout model: `heron`, `ppdoclayout` or `pps` (default: your configured model) |
+| `--layout <model>` | Layout model: `heron`, `v4`, `ppdoclayout` or `pps` (default: your configured model) |
 | `--ground-truth <path>` | Labels JSON; adds precision/recall/F1, a failure list and naive baselines |
 | `--min-precision <0-1>` | Exit with code 2 if overall precision is lower (needs `--ground-truth`) |
 | `--output <path>` | Output JSON file path (default: stdout) |
