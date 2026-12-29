@@ -120,6 +120,9 @@
                         </StackPanel>
                         </ScrollViewer>
                     </Border>
+
+                    <!-- Message cards: over the page or the welcome screen, clear of the side panel -->
+                    <v:NoticesView Name="NoticesHost" DataContext="{Binding}" />
                 </Panel>
             </DockPanel>
         </Grid>

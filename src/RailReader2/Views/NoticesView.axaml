@@ -1,0 +1,27 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="RailReader2.Views.NoticesView">
+    <!-- Message cards (MainWindowViewModel.Notices.cs), newest at the bottom. Bottom left of the reading
+         area: the toolbar, the minimap and the Unfreeze chip have the other corners. Only the cards take
+         input; the page around them stays usable. -->
+    <UserControl.Styles>
+        <Style Selector="Border.notice">
+            <Setter Property="Background" Value="{DynamicResource SystemControlBackgroundAltHighBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource SystemControlForegroundBaseLowBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="BoxShadow" Value="0 3 12 0 #50000000" />
+            <Setter Property="ClipToBounds" Value="False" />
+        </Style>
+        <Style Selector="Border.notice Button.link">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="0,2" />
+            <Setter Property="Cursor" Value="Hand" />
+        </Style>
+    </UserControl.Styles>
+    <ScrollViewer Name="Scroller" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto"
+                  HorizontalAlignment="Left" VerticalAlignment="Bottom" IsVisible="False">
+        <StackPanel Name="Cards" Spacing="8" Margin="14" />
+    </ScrollViewer>
+</UserControl>

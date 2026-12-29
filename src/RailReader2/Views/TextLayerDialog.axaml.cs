@@ -98,7 +98,7 @@ public partial class TextLayerDialog : Window
                 ShowEnded("No text was recognised, so no copy was saved.");
                 return;
             }
-            _vm.ShowStatusToast(written.SourceWasSigned
+            _vm.ShowNotice(written.SourceWasSigned
                 ? "Text layer added. The original is digitally signed; the copy's signatures are no longer valid."
                 : $"Text layer added to {Pages(written.PagesWritten)}.");
             result = _outputPath;

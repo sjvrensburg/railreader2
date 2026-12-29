@@ -69,7 +69,7 @@ public partial class MainWindow
         var paths = DraggedOpenablePaths(e);
         if (paths.Count == 0)
         {
-            vm.ShowStatusToast("Only PDFs and reading packages on this computer can be opened.");
+            vm.ShowNotice("Only PDFs and reading packages on this computer can be opened.");
             return;
         }
         Activate();

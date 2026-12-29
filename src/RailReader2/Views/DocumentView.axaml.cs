@@ -431,7 +431,7 @@ public partial class DocumentView : UserControl, IViewportSurface
             if (_shared.IsViewportFrozen(vp))
             {
                 _shared.UnfreezeViewport(vp);
-                _shared.ShowStatusToast("Panes unfrozen — the view was resized");
+                _shared.ShowNotice("Panes unfrozen — the view was resized");
             }
             UpdatePagePanelSize(_tab);
             UpdateAllLayers();
@@ -465,6 +465,26 @@ public partial class DocumentView : UserControl, IViewportSurface
         GuideLayer.UpdateState(BuildGuideState());
         RenderFreezePanes();
         PortalMarkerLayer.UpdateState(BuildPortalMarkerState(_tab));
+        UpdateFreePanBanner();
+    }
+
+    private FreePanCue _freePanCue;
+
+    // Runs on every camera frame, so it touches the controls only on a change.
+    private void UpdateFreePanBanner()
+    {
+        var cue = _shared is { } vm && _viewport is { } vp ? vm.FreePanCueFor(vp) : FreePanCue.None;
+        if (cue == _freePanCue) return;
+        _freePanCue = cue;
+        FreePanText.Text = cue switch
+        {
+            FreePanCue.Armed => "release Ctrl to stay in it",
+            FreePanCue.WhileHeld => "release Ctrl to return",
+            FreePanCue.Latched => "tap Ctrl to return",
+            _ => "",
+        };
+        Avalonia.Automation.AutomationProperties.SetName(FreePanBanner, $"Free pan: {FreePanText.Text}");
+        FreePanBanner.IsVisible = cue != FreePanCue.None;
     }
 
     /// <summary>

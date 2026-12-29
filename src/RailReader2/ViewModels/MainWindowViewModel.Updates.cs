@@ -52,7 +52,8 @@ public partial class MainWindowViewModel
             prefs.Save();
         }
         if (result is { Status: UpdateCheckStatus.Available, Manifest: { } m } && m.Version != prefs.SkippedVersion)
-            ShowStatusToast($"RailReader2 {m.Version} is available.", "Update…", () => OpenUpdateDialog(result));
+            ShowNotice($"RailReader2 {m.Version} is available.", NoticeKind.Attention,
+                new ToastButton("Update…", () => OpenUpdateDialog(result)));
     }
 
     /// <summary>Help ▸ Check for Updates…</summary>
@@ -116,7 +117,7 @@ public partial class MainWindowViewModel
         catch (Exception ex)
         {
             _logger.Warn($"[Update] Couldn't open {uri}: {ex.Message}");
-            ShowStatusToast($"Couldn't open {uri}");
+            ShowNotice($"Couldn't open {uri}", NoticeKind.Error);
         }
     }
 }

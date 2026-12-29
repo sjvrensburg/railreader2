@@ -65,6 +65,10 @@ Once a PDF is open, scroll through pages with `PgDn`/`PgUp`, zoom with `+`/`-` o
 
 ---
 
+### Messages
+
+Messages that matter appear as cards at the bottom left of the page: something failed (red), needs your attention or an answer (amber), or finished or couldn't be done (blue). Red and amber cards stay until you answer or close them. Blue ones go after a few seconds, but not while you point at them or while you are in another program. Small confirmations, such as the name of the colour effect you just chose, show briefly in the status bar instead (in fullscreen, where there is no status bar, as a card).
+
 ## Basic Navigation
 
 ### Zoom and pan
@@ -144,7 +148,7 @@ Rail mode is the core feature of railreader2. When you zoom past the threshold (
 
 Hold `Ctrl` and drag to temporarily pan freely, even zooming out below the rail threshold. While you pan, the page is drawn clean — the rail dim and line overlay are suppressed so nothing obscures the figure you're inspecting. This lets you quickly check a figure, equation, or footnote elsewhere on the same page without losing your place. Release `Ctrl` to snap back to your original reading position and zoom level.
 
-To stay in free pan without holding the key, hold `Ctrl` on its own for about a second and let go: free pan stays on, and plain drags pan freely (handy while you add notes or highlights around a figure). Tap `Ctrl` to snap back. Pressing another key or clicking while holding `Ctrl` keeps the usual shortcut and drag behaviour.
+To stay in free pan without holding the key, hold `Ctrl` on its own for about a second, until the **Free pan** banner at the top of the page says you can release it, and let go: free pan stays on, and plain drags pan freely (handy while you add notes or highlights around a figure). The banner stays while free pan is on. Tap `Ctrl` on its own to snap back. Pressing another key or clicking while holding `Ctrl` keeps the usual shortcut and drag behaviour, and doesn't end free pan. You can also go to another tab and come back: the page is as you left it, and `Ctrl` still takes you back to your line.
 
 ### Zoom position preservation
 
@@ -190,9 +194,9 @@ The reading guide is an **experimental** feature for reading at lower zoom, hidd
 
 Quarter-turn the whole displayed page — useful for sideways scans or a wide table laid out in landscape. Rotate with `Ctrl+R` (clockwise) / `Ctrl+Shift+R` (counter-clockwise), from the **View > Rotate** menu, or from a block's right-click context menu. Rotation is per-document (shared by every tab or pane viewing the same file) and persists across sessions.
 
-In rail mode, if the current line lands on a block that's sideways relative to the page's rotation, a one-time toast points you at `U` ("Rotate to Read Block") — pressing it rotates the whole page just enough to make that block upright and re-runs layout analysis on it, so you get real per-line detection instead of guessed geometry. Press `U` again once it's upright to reset rotation back to 0. A status bar badge shows the current rotation (e.g. "Rotated 90°") with a one-click reset button.
+In rail mode, if the current line lands on a block that's sideways relative to the page's rotation, a one-time message points you at `U` ("Rotate to Read Block") — pressing it rotates the whole page just enough to make that block upright and re-runs layout analysis on it, so you get real per-line detection instead of guessed geometry. Press `U` again once it's upright to reset rotation back to 0. A status bar badge shows the current rotation (e.g. "Rotated 90°") with a one-click reset button.
 
-With the **PP-DocLayoutV4** layout model you don't have to wait for rail: when a page you open reads as turned on its side (a scan fed in sideways, say), a toast offers to **rotate the view** the right way — once per page. Pages with an upright text layer are never offered a turn. The other layout models don't predict page orientation, so they don't show this.
+With the **PP-DocLayoutV4** layout model you don't have to wait for rail: when a page you open reads as turned on its side (a scan fed in sideways, say), a message offers to **rotate the view** the right way — once per page. Pages with an upright text layer are never offered a turn. The other layout models don't predict page orientation, so they don't show this.
 
 **Annotations can't be authored while rotated** — the toolbar's Annotate button is greyed out and existing annotations aren't shown, because their stored geometry is always in the page's unrotated frame. Rotate back to 0° to see and edit them again.
 
@@ -403,7 +407,7 @@ Toggle **Annotation Mode** from the toolbar's Annotate button (or `Ctrl+E`, the 
 
 Underline, Strikethrough, Squiggly, and Text Box have no numeric shortcut — pick them from the toolbar.
 
-**Signing your notes.** Every note and reply is saved with the name in **Settings > Reading > Annotations > Your name**, and that name goes into the PDF with them, so people you send the file to can see it. While the name is blank, the first time you start annotating in a session RailReader2 offers your computer account's name in the status bar: choose **Use**, **Another name…** to type your own, or **Stay unnamed** (it won't ask again). It never fills in a name without asking. The same name is suggested next to the box in Settings.
+**Signing your notes.** Every note and reply is saved with the name in **Settings > Reading > Annotations > Your name**, and that name goes into the PDF with them, so people you send the file to can see it. While the name is blank, the first time you start annotating in a session RailReader2 offers your computer account's name in a message card: choose **Use**, **Another name…** to type your own, or **Stay unnamed** (it won't ask again). It never fills in a name without asking. The same name is suggested next to the box in Settings.
 
 ### Tool cursors
 
@@ -433,7 +437,9 @@ Any highlight, underline, strikethrough, or squiggle can carry a comment, like a
 
 ### Merging overlapping highlights
 
-Highlighting the same passage twice, or extending a highlight by drawing over its end, leaves two overlapping annotations. Right-click one and choose **Merge Overlapping Highlights** to combine it with every highlight of the same kind and colour that it overlaps into a single annotation (the item only appears when there is something to merge with). Edit > **Merge Overlapping Highlights** does the same for the selected highlight, or for the **Whole Page** at once. Turn on **Automatically When Drawing** in that submenu to merge each new highlight into whatever it overlaps as you draw it. Every merge is one undo step. If two overlapping highlights carry different comments they are left alone — edit or clear one first. A reviewer's highlight that lives inside a read-only or signed PDF can't be merged, because the PDF can't be changed to remove it.
+A highlight you draw over one of the same kind and colour joins it, so highlighting a passage twice or drawing over the end of a highlight leaves one highlight, not two. This never touches a highlight that someone else made. To turn it off, untick Edit > **Merge Overlapping Highlights** > **Automatically When Drawing**.
+
+For highlights that already overlap, right-click one and choose **Merge Overlapping Highlights** to combine it with every highlight of the same kind and colour that it overlaps into a single annotation (the item only appears when there is something to merge with). Edit > **Merge Overlapping Highlights** does the same for the selected highlight, or for the **Whole Page** at once. Every merge is one undo step. If two overlapping highlights carry different comments they are left alone — edit or clear one first. A reviewer's highlight that lives inside a read-only or signed PDF can't be merged, because the PDF can't be changed to remove it.
 
 ### Spell checking in notes
 

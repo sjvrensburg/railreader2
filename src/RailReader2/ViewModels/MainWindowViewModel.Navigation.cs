@@ -20,13 +20,13 @@ public sealed partial class MainWindowViewModel
         if (IsScanAllActive) return;
         if (ActiveTab?.Rail.Active != true)
         {
-            ShowStatusToast("Jump by section is available while rail-reading (zoom in)");
+            ShowNotice("Jump by section is available while rail-reading (zoom in)");
             return;
         }
         if (_controller.NavigateToRole(role, forward))
             InvalidateNavigation();
         else
-            ShowStatusToast($"No {(forward ? "next" : "previous")} {RoleDisplayName(role)}");
+            ShowNotice($"No {(forward ? "next" : "previous")} {RoleDisplayName(role)}");
     }
 
     private static string RoleDisplayName(BlockRole role) => role switch
@@ -291,7 +291,7 @@ public sealed partial class MainWindowViewModel
         bool ok = false;
         Dispatch(() => ok = _controller.ActivateRailAt(canvasX, canvasY), InvalidateCameraAndTab, animate: true);
         if (!ok)
-            ShowStatusToast("Rail-reading needs layout analysis here — try again in a moment");
+            ShowNotice("Rail-reading needs layout analysis here — try again in a moment");
     }
 
     private readonly LinkPreferences _linkPrefs = LinkPreferences.Load();
@@ -326,7 +326,7 @@ public sealed partial class MainWindowViewModel
             {
                 OpenLinkPeek = BuildLinkPeek(vp, peekDest);
                 if (OpenLinkPeek is null)
-                    ShowStatusToast($"Couldn't preview this link to page {peekDest.PageIndex + 1} \u2014 Ctrl+click to follow it");
+                    ShowNotice($"Couldn't preview this link to page {peekDest.PageIndex + 1} \u2014 Ctrl+click to follow it");
             }
         }
         if (link is UriDestination uriDest)
@@ -356,7 +356,7 @@ public sealed partial class MainWindowViewModel
         if (!uri.StartsWith("http://", StringComparison.OrdinalIgnoreCase) &&
             !uri.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
         {
-            ShowStatusToast("Blocked non-HTTP link");
+            ShowNotice("Blocked non-HTTP link");
             return;
         }
 
@@ -375,7 +375,7 @@ public sealed partial class MainWindowViewModel
             catch (Exception ex)
             {
                 _logger.Error($"Failed to open URL: {uri}", ex);
-                ShowStatusToast("Failed to open link");
+                ShowNotice("Failed to open link", NoticeKind.Error);
             }
         }
     }
@@ -443,7 +443,7 @@ public sealed partial class MainWindowViewModel
     {
         if (ActiveTab?.PendingRailSetup == true)
         {
-            ShowStatusToast("Layout analysis in progress\u2026");
+            ShowNotice("Layout analysis in progress\u2026");
             return;
         }
         _controller.ToggleAutoScrollExclusive();
@@ -459,7 +459,7 @@ public sealed partial class MainWindowViewModel
     {
         if (ActiveTab?.PendingRailSetup == true)
         {
-            ShowStatusToast("Layout analysis in progress\u2026");
+            ShowNotice("Layout analysis in progress\u2026");
             return;
         }
         _controller.ToggleJumpModeExclusive();

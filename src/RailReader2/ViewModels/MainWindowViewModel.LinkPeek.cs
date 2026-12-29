@@ -40,7 +40,7 @@ public sealed partial class MainWindowViewModel
         if (!_controller.FollowLink(peek.Destination))
         {
             // A confined (portal) view never follows internal links, or the page failed to render.
-            ShowStatusToast($"Can't go to page {peek.Page + 1} from this view");
+            ShowNotice($"Can't go to page {peek.Page + 1} from this view");
             return;
         }
         ToastIfLinkFollowed(vp, pageBefore, backBefore);

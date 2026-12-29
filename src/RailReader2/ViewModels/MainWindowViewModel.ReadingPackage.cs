@@ -63,12 +63,12 @@ public sealed partial class MainWindowViewModel
         try
         {
             await Task.Run(() => ReadingPackage.Write(pdfPath, outputPath, password, encrypted, view, DocumentIdentity.Peek));
-            ShowStatusToast($"Reading package saved: {Path.GetFileName(outputPath)}");
+            ShowNotice($"Reading package saved: {Path.GetFileName(outputPath)}");
         }
         catch (Exception ex)
         {
             _logger.Error("[ReadingPackage] Save failed", ex);
-            ShowStatusToast($"Couldn't save the reading package: {ex.Message}");
+            ShowNotice($"Couldn't save the reading package: {ex.Message}", NoticeKind.Error);
         }
         finally
         {
@@ -94,7 +94,7 @@ public sealed partial class MainWindowViewModel
             }
             catch (Exception ex) when (ex is InvalidDataException or IOException or UnauthorizedAccessException)
             {
-                ShowStatusToast(ex.Message);
+                ShowNotice(ex.Message, NoticeKind.Error);
                 return;
             }
 
@@ -128,14 +128,14 @@ public sealed partial class MainWindowViewModel
             int portals = MergePackagePortals(tab, package.Portals);
             if (wasOpen) ApplyViewState(tab, package.View);
 
-            ShowStatusToast(annotations + portals == 0
+            ShowNotice(annotations + portals == 0
                 ? $"Opened {Path.GetFileName(packagePath)}"
                 : $"Opened {Path.GetFileName(packagePath)}: {Count(annotations, "annotation")}, {Count(portals, "portal")} added");
         }
         catch (Exception ex)
         {
             _logger.Error("[ReadingPackage] Import failed", ex);
-            ShowStatusToast($"Couldn't open the reading package: {ex.Message}");
+            ShowNotice($"Couldn't open the reading package: {ex.Message}", NoticeKind.Error);
         }
         finally
         {
@@ -194,7 +194,7 @@ public sealed partial class MainWindowViewModel
         dest = Path.GetFullPath(dest);
         if (File.Exists(dest))
         {
-            ShowStatusToast("A file with that name already exists — choose a new name");
+            ShowNotice("A file with that name already exists — choose a new name");
             return null;
         }
         await Task.Run(() => File.Copy(package.PdfPath, dest));

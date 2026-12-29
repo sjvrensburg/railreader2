@@ -96,7 +96,7 @@ public partial class MainWindow : Window
 
     /// <summary>Focus the focused split pane's viewport when it lives in this window, else the primary
     /// pane's — so handing focus back after a toolbar/pane action doesn't jump to another pane.</summary>
-    private void OnViewportFocusRequested()
+    internal void OnViewportFocusRequested()
         => (Vm?.FocusedSurface is DocumentView pane && TopLevel.GetTopLevel(pane) == this ? pane : Document).FocusViewport();
 
     /// <summary>

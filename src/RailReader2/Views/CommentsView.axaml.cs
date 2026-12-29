@@ -189,7 +189,7 @@ public partial class CommentsView : PaneRefreshView
     {
         if (_vm is null || CommentEntryList.ItemsSource is not IEnumerable<CommentEntryViewModel> entries) return;
         var notes = entries.Select(c => (c.Annotation, c.PageIndex, c.IsReply, c.IsReviewerComment, c.Category)).ToList();
-        if (notes.Count == 0) { _vm.ShowStatusToast("No notes to copy"); return; }
+        if (notes.Count == 0) { _vm.ShowNotice("No notes to copy"); return; }
         _vm.CopyNotesAsMarkdown(notes);
     }
 

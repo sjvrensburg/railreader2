@@ -491,7 +491,7 @@ public partial class IndexView : PaneRefreshView
         _vm.GoToPage(entry.Entry.PageIndex);
         _vm.RequestViewportFocus();
         if (_vm.IsScanAllActive)
-            _vm.ShowStatusToast("Navigation unavailable during scan");
+            _vm.ShowNotice("Navigation unavailable during scan");
     }
 
     // Right-click a result to open it in the temporary detached portal window (auto-opens; the user can

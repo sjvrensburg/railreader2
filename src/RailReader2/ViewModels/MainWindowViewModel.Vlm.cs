@@ -20,7 +20,7 @@ public sealed partial class MainWindowViewModel
         if (_controller.FocusedViewport?.Owner is not { } doc || _controller.FocusedViewport is not { } vp) return null;
         if (!vp.Rail.HasAnalysis || vp.Rail.CurrentNavigableBlock is not { } block)
         {
-            ShowStatusToast("No block selected");
+            ShowNotice("No block selected");
             return null;
         }
         return (doc, vp, block);
@@ -102,7 +102,7 @@ public sealed partial class MainWindowViewModel
             viewRotation: doc.ViewRotation);
         if (pngBytes is null)
         {
-            ShowStatusToast("Failed to render block");
+            ShowNotice("Failed to render block", NoticeKind.Error);
             return;
         }
 
@@ -121,7 +121,7 @@ public sealed partial class MainWindowViewModel
         var endpoint = VlmClients.EndpointFrom(AppConfig);
         if (!endpoint.IsConfigured)
         {
-            ShowStatusToast("VLM not configured \u2014 check Settings");
+            ShowNotice("VLM not configured \u2014 check Settings");
             return;
         }
 
@@ -139,7 +139,7 @@ public sealed partial class MainWindowViewModel
             uprightTurns: block.UprightTurns, viewRotation: doc.ViewRotation);
         if (pngBytes is null)
         {
-            ShowStatusToast("Failed to render block");
+            ShowNotice("Failed to render block", NoticeKind.Error);
             return;
         }
 
@@ -150,18 +150,18 @@ public sealed partial class MainWindowViewModel
 
         if (result.Error is not null)
         {
-            ShowStatusToast(result.Error);
+            ShowNotice(result.Error, NoticeKind.Error);
             return;
         }
 
         if (result.Text is not null)
         {
             CopyToClipboard?.Invoke(result.Text);
-            ShowStatusToast($"{label} copied to clipboard!");
+            ShowNotice($"{label} copied to clipboard!");
         }
         else
         {
-            ShowStatusToast("VLM returned empty result");
+            ShowNotice("VLM returned empty result", NoticeKind.Error);
         }
     }
 }
