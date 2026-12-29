@@ -146,7 +146,8 @@ Put new feature detail in those files. Add to this one only a rule that applies 
 **UI conventions**
 - Bindings are compiled by default (`AvaloniaUseCompiledBindingsByDefault`).
 - Put a new setting in the advanced view (`adv` class) unless most readers will want it. OCR options go on Scanned Pages, GPU options on Performance. Style selectors in the Settings window start with `Window`, not `v|SettingsWindow`. Don't put `adv`/`simple-only` on a control whose `IsVisible` code also sets.
-- A toast's action opens a task card, not a Settings page. Anything that asks the reader to restart offers **Restart now**.
+- A message the reader must not miss (a failure, a question, a result they wait for) goes through `ShowNotice`; `ShowStatusToast` is only for small confirmations. One-shot delays use `UiDelay`, not `DispatcherTimer`.
+- A notice's action opens a task card, not a Settings page. Anything that asks the reader to restart offers **Restart now**.
 - Text sizes follow the UI font scale (`RelativeFontSizeConverter`), and buttons get minimum sizes, not fixed ones. Check layouts at scale 2.0 in a short window.
 - Popups have their own visual root and don't inherit the font size: set it.
 - Async event handlers go through `UiTask.Run`, so an exception can't end the app.

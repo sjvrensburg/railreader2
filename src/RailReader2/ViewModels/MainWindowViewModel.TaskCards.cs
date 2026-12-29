@@ -23,7 +23,7 @@ public sealed partial class MainWindowViewModel
     {
         if (ActiveTaskCard is { IsBusy: true })
         {
-            ShowStatusToast("Finish or cancel the current download first.");
+            ShowNotice("Finish or cancel the current download first.");
             return;
         }
         ActiveTaskCard = card;
@@ -84,7 +84,7 @@ public sealed partial class MainWindowViewModel
     {
         if (ActiveTaskCard is { IsBusy: true })
         {
-            ShowStatusToast("Finish or cancel the current download first.");
+            ShowNotice("Finish or cancel the current download first.");
             return;
         }
         var active = ActiveTab?.FilePath;
@@ -107,7 +107,7 @@ public sealed partial class MainWindowViewModel
         }
         if (AppRestart.Command(documents) is not { } command)
         {
-            ShowStatusToast("RailReader2 can't restart itself here — please close and start it again.");
+            ShowNotice("RailReader2 can't restart itself here — please close and start it again.", NoticeKind.Error);
             return;
         }
         _logger.Info($"[Restart] Restarting with {documents.Count} document(s).");
@@ -246,23 +246,17 @@ public sealed partial class MainWindowViewModel
             if (desc is null || LayoutModelLocator.FindModelPath(desc) != Path.GetFullPath(LayoutModelDownloader.TargetPath(desc))) return;
             if (!await Task.Run(() => SupersededModelCheck.IsInstalledSupersededAsync(desc))) return;
 
-            // The hash can finish after a document opened and raised its own toast (e.g. the OCR action);
-            // never replace that — the offer simply comes back next launch.
-            if (StatusToast is not null || ActiveTaskCard is not null) return;
-
             _logger.Info("[Advisory] The installed PP-DocLayoutV4 INT8 model is a superseded build — offering the update.");
-            ShowStatusToast(
-                "An improved PP-DocLayoutV4 INT8 model is available (adds page-tilt detection; detections unchanged) —",
-                [
-                    new ToastButton($"download (~{desc.ApproxSizeMb} MB)", () => ShowModelUpdateCard(desc)),
-                    new ToastButton("not now", () =>
-                    {
-                        var c = CustomLayoutModelConfig.Load();
-                        c.V4Int8UpdateDeclined = true;
-                        c.Save();
-                    }),
-                ],
-                ModelChoiceToastDurationMs);
+            ShowNotice(
+                "An improved PP-DocLayoutV4 INT8 model is available (adds page-tilt detection; detections unchanged).",
+                NoticeKind.Attention,
+                new ToastButton($"Download (~{desc.ApproxSizeMb} MB)", () => ShowModelUpdateCard(desc)),
+                new ToastButton("Not now", () =>
+                {
+                    var c = CustomLayoutModelConfig.Load();
+                    c.V4Int8UpdateDeclined = true;
+                    c.Save();
+                }));
         }
         catch (Exception ex)
         {

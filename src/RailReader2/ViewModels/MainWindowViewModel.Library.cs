@@ -236,7 +236,7 @@ public partial class MainWindowViewModel
         }
         if (path is null || !File.Exists(path))
         {
-            ShowStatusToast("That file is no longer where it was. Use Locate… in the Library window to find it.");
+            ShowNotice("That file is no longer where it was. Use Locate… in the Library window to find it.", NoticeKind.Error);
             return null;
         }
         int before = Tabs.Count;
@@ -394,7 +394,7 @@ public partial class MainWindowViewModel
     {
         if (doc.Missing)
         {
-            ShowStatusToast($"{Path.GetFileName(doc.Path)} is no longer where it was. Search the library (Ctrl+Shift+F) to locate it.");
+            ShowNotice($"{Path.GetFileName(doc.Path)} is no longer where it was. Search the library (Ctrl+Shift+F) to locate it.", NoticeKind.Error);
             return;
         }
         await OpenDocument(doc.Path);

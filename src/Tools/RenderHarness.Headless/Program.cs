@@ -405,6 +405,9 @@ foreach (var shot in config.Shots)
 
         Pump(12);
 
+        // Message cards stay until answered (the "sign your notes" question, say): not part of the picture.
+        vm.DismissAllNotices();
+        Pump(2);
         var frame = window.CaptureRenderedFrame()
             ?? throw new InvalidOperationException("CaptureRenderedFrame returned null.");
         var outPath = Path.Combine(outDir, shot.Name + ".png");

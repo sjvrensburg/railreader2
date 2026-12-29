@@ -138,7 +138,7 @@ public sealed partial class MainWindowViewModel
         catch (Exception ex)
         {
             _logger.Error($"Failed to open {path}", ex);
-            ShowStatusToast($"Failed to open: {Path.GetFileName(path)}");
+            ShowNotice($"Failed to open: {Path.GetFileName(path)}", NoticeKind.Error);
         }
     }
 
@@ -216,12 +216,12 @@ public sealed partial class MainWindowViewModel
         var tab = Tabs[index];
         if (_exportingTabs.Contains(tab))
         {
-            ShowStatusToast("An annotated export of this tab is still running — it can be closed when the export finishes.");
+            ShowNotice("An annotated export of this tab is still running — it can be closed when the export finishes.");
             return;
         }
         if (_textLayerTabs.Contains(tab))
         {
-            ShowStatusToast("A text layer is being added to this document — cancel it first, or wait until it finishes.");
+            ShowNotice("A text layer is being added to this document — cancel it first, or wait until it finishes.");
             return;
         }
         Tabs.RemoveAt(index);
@@ -340,10 +340,11 @@ public sealed partial class MainWindowViewModel
                 CancelAnnotationTool();
 
             // Quiesce the tab we're leaving (its viewport is still the focused one at this point) —
-            // matches the old SelectDocument behaviour now that tab focus is viewport-based (#1):
-            // end any in-progress free-pan (else its RailPause would stay set on the hidden view and
-            // leave it stuck in the free-pan camera on return) and stop its auto-scroll.
-            if (RailPaused) ResumeRailFromPause();
+            // matches the old SelectDocument behaviour now that tab focus is viewport-based (#1): end a
+            // Ctrl-drag free pan, whose Ctrl release will go to the other tab, and stop its auto-scroll.
+            // A latched free pan stays: the tab still says how to leave it when the reader comes back.
+            OnCtrlChorded();
+            if (RailPaused && !IsFreePanLatched) ResumeRailFromPause();
             _controller.StopAutoScroll();
 
             ActiveTabIndex = index;
@@ -357,6 +358,9 @@ public sealed partial class MainWindowViewModel
             // otherwise the previous tab's target crop lingers on a quiescent switch.
             EvaluatePortals();
             InvalidateAll();
+            // A hidden tab isn't ticked, so an animation it was left in (the rail's return from a free pan,
+            // a zoom) is still unfinished: without a frame the page would sit there, off its line.
+            RequestAnimationFrame();
         }
     }
 

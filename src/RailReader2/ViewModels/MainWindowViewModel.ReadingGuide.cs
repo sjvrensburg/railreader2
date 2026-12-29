@@ -166,7 +166,7 @@ public sealed partial class MainWindowViewModel
             else if (ActiveTool != AnnotationTool.None) SetAnnotationTool(AnnotationTool.None);
             ArmActivateRailClick = false;
             FreezeArmMode = FreezeMode.None;
-            ShowStatusToast(_guidePrefs.Follow switch
+            ShowNotice(_guidePrefs.Follow switch
             {
                 ReadingGuideFollow.Steer => "Reading guide on — hold Shift and nudge the pointer to read; click a word to start there (K or Escape to leave)",
                 ReadingGuideFollow.Always => "Reading guide on — move the pointer over the text (K or Escape to leave)",
@@ -691,7 +691,7 @@ public sealed partial class MainWindowViewModel
             if (s.NoAnalysisToastPage != page)
             {
                 s.NoAnalysisToastPage = page;
-                ShowStatusToast("The reading guide needs layout analysis here — try again in a moment");
+                ShowNotice("The reading guide needs layout analysis here — try again in a moment");
             }
             SetGuide(vp, s, page, null, null);
             return;

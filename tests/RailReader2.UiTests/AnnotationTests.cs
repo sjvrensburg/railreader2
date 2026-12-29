@@ -50,4 +50,31 @@ public class AnnotationTests
         var rect = Assert.Single(highlight.Rects);
         Assert.True(rect.W > 100, $"The highlight is only {rect.W} wide.");
     });
+
+    [Theory]
+    [InlineData(null, 1)]        // the reader's own
+    [InlineData("Reviewer", 2)]  // someone else's stays as it is
+    public void Overlapping_highlights_of_one_colour_become_one(string? firstAuthor, int expected) => UiThread.Run(() =>
+    {
+        using var app = new AppSession();
+        app.Open(app.WriteLinePdf("Some ordinary words to read along with here."));
+        app.Press(PhysicalKey.E, RawInputModifiers.Control);
+        app.Press(PhysicalKey.Digit1); // Highlight
+        app.DragOnPage(new Point(74, 96), new Point(180, 96));
+        var first = Assert.IsType<HighlightAnnotation>(Assert.Single(app.Tab.Annotations.Pages[0]));
+        if (firstAuthor is not null)
+        {
+            first.Author = firstAuthor;
+            first.Source = AnnotationSource.InPdf;
+        }
+        float width = first.Rects.Sum(r => r.W);
+
+        app.DragOnPage(new Point(150, 96), new Point(260, 96));
+        var highlights = app.Tab.Annotations.Pages[0];
+        Assert.Equal(expected, highlights.Count);
+        if (expected == 1)
+            Assert.True(Assert.Single(Assert.IsType<HighlightAnnotation>(highlights[0]).Rects).W > width + 40);
+        else
+            Assert.Contains(first, highlights);
+    });
 }

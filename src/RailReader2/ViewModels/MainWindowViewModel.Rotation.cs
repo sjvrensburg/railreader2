@@ -54,7 +54,7 @@ public sealed partial class MainWindowViewModel
         }
         else
         {
-            ShowStatusToast("No sideways block at the reading position");
+            ShowNotice("No sideways block at the reading position");
         }
     }
 
@@ -103,7 +103,7 @@ public sealed partial class MainWindowViewModel
     private (int Page, int Block)? _lastSidewaysHint;
 
     /// <summary>Called from the reading-context convergence point: when rail reading lands on a block
-    /// that Core says is sideways, surface the rotate-to-read affordance once per block (a toast; the
+    /// that Core says is sideways, surface the rotate-to-read affordance once per block (a notice; the
     /// status bar separately shows a persistent badge while actually rotated).</summary>
     private void MaybeHintSidewaysBlock()
     {
@@ -118,7 +118,7 @@ public sealed partial class MainWindowViewModel
         var key = (vp.CurrentPage, vp.Rail.CurrentBlock);
         if (_lastSidewaysHint == key) return;
         _lastSidewaysHint = key;
-        ShowStatusToast("Sideways text — press U to rotate to read");
+        ShowNotice("Sideways text — press U to rotate to read");
     }
 
     // --- Page-level sideways cue (#324, Core 0.101.0) ---
@@ -145,19 +145,16 @@ public sealed partial class MainWindowViewModel
         if (_sidewaysPagesHinted.Contains(key)) return;
         if (!doc.TryGetAnalysis(vp.CurrentPage, vp.AnalysisParams, out var analysis)) return;
         if (SidewaysPageTurns(analysis) is not { } turns) return;
-        // Never replace a toast that asks the reader something; the cue comes back on the next drain.
-        if (StatusToastButtons.Count > 0) return;
 
         _sidewaysPagesHinted.Add(key);
         _logger.Info($"[Rotation] Page {vp.CurrentPage + 1} reads as turned (layout model geometry) — offering to rotate the view {turns * 90}° clockwise.");
         string direction = turns switch { 1 => "90° clockwise", 3 => "90° counter-clockwise", _ => "180°" };
-        ShowStatusToast("This page looks turned on its side —",
-            [new ToastButton($"rotate the view {direction}", () =>
+        ShowNotice("This page looks turned on its side.", NoticeKind.Info,
+            new ToastButton($"Rotate the view {direction}", () =>
             {
                 // The reader may have moved on before clicking: rotate the document the cue was for.
                 if (_controller.FocusedViewport?.Owner == doc) SetViewRotation(doc.ViewRotation + turns);
-            })],
-            ToastDurationMs * 2);
+            }));
     }
 
     /// <summary>The clockwise quarter turns that would read <paramref name="analysis"/>'s page upright,

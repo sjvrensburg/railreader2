@@ -348,50 +348,6 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     public bool AutoScrollParked => _controller.AutoScrollParked;
     public bool RailPaused => _controller.RailPaused;
 
-    public void ResumeRailFromPause()
-        => Dispatch(_controller.ResumeRailFromPause, InvalidateCameraAndTab, animate: true);
-
-    // Latched free pan: Ctrl held on its own for FreePanLatchHold, then released, leaves free pan on
-    // (Core's BeginFreePan) until the next Ctrl release. Any other key, a press or a Ctrl+wheel while
-    // Ctrl is down makes it a chord instead, so shortcuts and Ctrl-drag / Ctrl-zoom are unchanged. A
-    // Ctrl release a dialog swallowed (a note opened mid free pan) leaves the pan on the same way.
-    private static readonly TimeSpan FreePanLatchHold = TimeSpan.FromSeconds(1);
-    private bool _ctrlHeld;
-    private long _ctrlAloneSince; // 0 = this Ctrl press can no longer latch
-
-    public void OnCtrlPressed()
-    {
-        if (_ctrlHeld) return; // key repeat, or a press whose release went to a dialog
-        _ctrlHeld = true;
-        _ctrlAloneSince = Stopwatch.GetTimestamp();
-    }
-
-    /// <summary>Ctrl is part of a chord (another key, a press, a Ctrl+wheel): no latch on release.</summary>
-    public void OnCtrlChorded() => _ctrlAloneSince = 0;
-
-    /// <summary>Ends a free pan, or latches one after a lone hold. True when it did either.</summary>
-    public bool OnCtrlReleased()
-    {
-        bool latch = _ctrlAloneSince != 0 && Stopwatch.GetElapsedTime(_ctrlAloneSince) >= FreePanLatchHold;
-        _ctrlHeld = false;
-        _ctrlAloneSince = 0;
-        if (RailPaused)
-        {
-            ResumeRailFromPause();
-            return true;
-        }
-        if (!latch || IsScanAllActive || !_controller.BeginFreePan()) return false;
-        InvalidateCameraAndTab();
-        return true;
-    }
-
-    /// <summary>The window lost focus: its Ctrl release may never arrive, so forget the press.</summary>
-    public void ResetCtrlTracking()
-    {
-        _ctrlHeld = false;
-        _ctrlAloneSince = 0;
-    }
-
     [ObservableProperty] private bool _jumpMode;
     partial void OnJumpModeChanged(bool value) => _controller.JumpMode = value;
 
@@ -517,9 +473,9 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     /// <summary>
     /// The one model advisory to show at startup, or null. Suboptimal-combo advisories (issue #232)
     /// are also shown persistently in Settings ▸ Models (SettingsWindow.UpdateModelsOverview), so
-    /// this toast is a one-time-per-session heads-up, not the only place to see it — which matters
-    /// because ShowStatusToast replaces whatever's currently shown, so only one is returned (two
-    /// combined into one toast when both suboptimal-combo checks apply). Reads the frozen
+    /// this notice is a one-time-per-session heads-up, not the only place to see it; only one is
+    /// returned, so a start never greets the reader with a stack of cards (two are combined into one
+    /// when both suboptimal-combo checks apply). Reads the frozen
     /// <c>Active*</c> state, never the live Settings selection.
     /// </summary>
     private Action? BuildStartupAdvisory(CustomLayoutModelConfig layoutChoice)
@@ -539,9 +495,9 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         // The reader asked for something they didn't get, so this comes first.
         if (_ocrGpuSkippedAtStartup)
         {
-            return () => ShowStatusToast(
-                "OCR GPU acceleration was skipped because layout GPU acceleration is already using the GPU slot —",
-                "choose what uses the GPU", ShowGpuCard);
+            return () => ShowNotice(
+                "OCR GPU acceleration was skipped because layout GPU acceleration is already using the GPU slot.", NoticeKind.Attention,
+                new ToastButton("Choose what uses the GPU", ShowGpuCard));
         }
 
         // 1. Plain-FP32 PP-DocLayoutV3 on CPU is a materially worse CPU experience than an INT8
@@ -565,58 +521,47 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         if (layoutSuboptimal && ocrGpuWastedOnTiny)
         {
             _logger.Warn("[Advisory] Both layout (FP32 V3 on CPU) and OCR (GPU with the no-win Tiny pack) acceleration look suboptimal this session — see Settings ▸ Models.");
-            return () => ShowStatusToast(
-                "Layout and OCR acceleration both look suboptimal this session —",
-                [
-                    new ToastButton("switch layout to V4", () => ShowLayoutModelCard(BuiltinAnalyzer.PpDocLayoutV4)),
-                    new ToastButton("choose what uses the GPU", ShowGpuCard),
-                ],
-                ModelChoiceToastDurationMs);
+            return () => ShowNotice(
+                "Layout and OCR acceleration both look suboptimal this session.", NoticeKind.Attention,
+                new ToastButton("Switch layout to V4", () => ShowLayoutModelCard(BuiltinAnalyzer.PpDocLayoutV4)),
+                new ToastButton("Choose what uses the GPU", ShowGpuCard));
         }
         if (layoutSuboptimal)
         {
             // Warn + one-click fix rather than silently overriding an explicit model choice. V4 first
             // (it keeps model reading order, the reason to have chosen V3), Heron second.
             _logger.Warn("[Advisory] Running FP32 PP-DocLayoutV3 on CPU — PP-DocLayoutV4 (INT8) or Docling Heron (INT8) would be faster here.");
-            return () => ShowStatusToast(
-                "Layout is running the heavier FP32 PP-DocLayoutV3 on CPU — PP-DocLayoutV4 keeps model reading order, orders text better and is about twice as fast —",
-                [
-                    new ToastButton("switch to V4", () => ShowLayoutModelCard(BuiltinAnalyzer.PpDocLayoutV4)),
-                    new ToastButton("switch to Heron", () => ShowLayoutModelCard(BuiltinAnalyzer.Heron)),
-                ],
-                ModelChoiceToastDurationMs);
+            return () => ShowNotice(
+                "Layout is running the heavier FP32 PP-DocLayoutV3 on CPU — PP-DocLayoutV4 keeps model reading order, orders text better and is about twice as fast.", NoticeKind.Attention,
+                new ToastButton("Switch to V4", () => ShowLayoutModelCard(BuiltinAnalyzer.PpDocLayoutV4)),
+                new ToastButton("Switch to Heron", () => ShowLayoutModelCard(BuiltinAnalyzer.Heron)));
         }
         if (layoutFellBack)
         {
             var chosenName = CustomLayoutModelLoader.DisplayNameOf(ActiveLayoutChoice!.Value);
-            return () => ShowStatusToast(
-                $"{chosenName} isn't downloaded, so {ActiveLayoutModelName} is in use —",
-                [new ToastButton("download it", () => ShowLayoutModelCard(ActiveLayoutChoice!.Value))],
-                ModelChoiceToastDurationMs);
+            return () => ShowNotice(
+                $"{chosenName} isn't downloaded, so {ActiveLayoutModelName} is in use.", NoticeKind.Attention,
+                new ToastButton("Download it", () => ShowLayoutModelCard(ActiveLayoutChoice!.Value)));
         }
         if (gpuModelMissing)
         {
             var chosenName = CustomLayoutModelLoader.DisplayNameOf(ActiveLayoutChoice!.Value);
-            return () => ShowStatusToast(
-                $"{chosenName} is on the CPU: its GPU model isn't downloaded —",
-                [new ToastButton($"download it (~{gpuDesc!.ApproxSizeMb} MB)", () => ShowLayoutModelCard(ActiveLayoutChoice!.Value))],
-                ModelChoiceToastDurationMs);
+            return () => ShowNotice(
+                $"{chosenName} is on the CPU: its GPU model isn't downloaded.", NoticeKind.Attention,
+                new ToastButton($"Download it (~{gpuDesc!.ApproxSizeMb} MB)", () => ShowLayoutModelCard(ActiveLayoutChoice!.Value)));
         }
         if (IsV3OnGpu(ActiveLayoutArchitecture, ActiveLayoutAccelerator, ActiveLayoutChoice) && !layoutChoice.V4MigrationOffered)
         {
             // V3 on the GPU is not slow, so no per-session advisory — but V4 supersedes it, so offer
             // the switch until the reader answers (it needs a download and changes rail stops
-            // slightly). Recorded only on an answer: a toast another one replaced, or that timed out
-            // unseen, is offered again next launch.
+            // slightly). Recorded only on an answer: a card closed without one is offered
+            // again next launch.
             _logger.Info("[Advisory] PP-DocLayoutV3 is active — offering PP-DocLayoutV4.");
-            return () => ShowStatusToast(
-                "PP-DocLayoutV4 supersedes PP-DocLayoutV3: better reading order, and faster —",
-                [
-                    // Answered by the card once the switch is made; closing the card leaves the offer open.
-                    new ToastButton("switch to V4", () => ShowLayoutModelCard(BuiltinAnalyzer.PpDocLayoutV4)),
-                    new ToastButton("keep V3", MarkV4MigrationAnswered),
-                ],
-                ModelChoiceToastDurationMs);
+            return () => ShowNotice(
+                "PP-DocLayoutV4 supersedes PP-DocLayoutV3: better reading order, and faster.", NoticeKind.Attention,
+                // Answered by the task card once the switch is made; closing that leaves the offer open.
+                new ToastButton("Switch to V4", () => ShowLayoutModelCard(BuiltinAnalyzer.PpDocLayoutV4)),
+                new ToastButton("Keep V3", MarkV4MigrationAnswered));
         }
         if (ocrGpuWastedOnTiny)
         {
@@ -624,9 +569,9 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             // give the slot to layout instead?), so this points at Settings rather than acting —
             // unlike the layout advisory above, which has one unambiguous fix.
             _logger.Warn("[Advisory] OCR GPU acceleration is on with the Tiny pack, which measured no GPU speedup — the slot would help layout analysis more.");
-            return () => ShowStatusToast(
-                "OCR GPU acceleration is on with the Tiny pack, which sees no measurable speedup on GPU — the slot would help layout analysis more —",
-                "choose what uses the GPU", ShowGpuCard);
+            return () => ShowNotice(
+                "OCR GPU acceleration is on with the Tiny pack, which sees no measurable speedup on GPU — the slot would help layout analysis more.", NoticeKind.Attention,
+                new ToastButton("Choose what uses the GPU", ShowGpuCard));
         }
         return null;
     }
@@ -692,7 +637,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         // enough here. A failed lookup is surfaced rather than silently reading or writing elsewhere.
         AnnotationService.Default.DocumentKeyResolver = DocumentIdentity.Peek;
         AnnotationService.Default.OnResolverFailure = (path, ex) => Dispatcher.UIThread.Post(() =>
-            ShowStatusToast($"Couldn't locate the saved annotations for {Path.GetFileName(path)} — see the log."));
+            ShowNotice($"Couldn't locate the saved annotations for {Path.GetFileName(path)} — see the log.", NoticeKind.Error));
         _controller = new DocumentController(config.ToCoreSettings(), config, CompositeAnnotationStore.Default,
             new AvaloniaThreadMarshaller(), new RailReader.Renderer.Skia.SkiaPdfServiceFactory(), _logger);
         InitLibrary();
@@ -804,7 +749,10 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         _startupAdvisory = BuildStartupAdvisory(layoutChoice);
 
         _controller.StateChanged += OnControllerStateChanged;
-        _controller.StatusMessage += ShowStatusToast;
+        _controller.StatusMessage += OnControllerStatusMessage;
+        // A failed save loses the reader's work, so it isn't left to the controller's passing toast.
+        _controller.AnnotationManager.OnSaveFailure = message => Dispatcher.UIThread.Post(() => ShowNotice(
+            $"{message}. Your latest notes are not on disk yet.", NoticeKind.Error));
         // Push-based reading-context updates: Core fires these (on the UI thread) the moment the page
         // or rail reading position changes — including jumps that don't otherwise repaint the overlay
         // (e.g. NavigateToRole). Phase 3 removed the controller-level facades, so these are wired
@@ -1429,6 +1377,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         _scanAllTimer?.Stop();
         _startupRailTimer?.Stop();
         _toastTimer?.Dispose();
+        _freePanArmTimer?.Dispose();
+        DismissAllNotices();
         UnwireFocusedSignals();
         DisposePortalImages();
         DisposeFreezeImages();
@@ -1464,23 +1414,16 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     // toggles still just show the latest.
     private const int ToastDurationMs = 4000;
 
-    /// <summary>The layout-model advisories ask the reader to choose between models; give them time
-    /// to read the reasons.</summary>
-    private const int ModelChoiceToastDurationMs = 15000;
-
+    /// <summary>One line in the status bar for a few seconds: feedback the reader can miss without harm.
+    /// Anything else is a <see cref="ShowNotice"/>.</summary>
     public void ShowStatusToast(string message) => ShowStatusToast(message, null, null);
 
     /// <summary>Shows a toast with an optional clickable action (e.g. "Open OCR Settings") rendered
     /// next to the message in the status bar — see <see cref="StatusBarView"/> and
     /// <see cref="InvokeStatusToastAction"/>.</summary>
     public void ShowStatusToast(string message, string? actionLabel, Action? action)
-        => ShowStatusToast(message, actionLabel is not null && action is not null ? [new ToastButton(actionLabel, action)] : [],
-            ToastDurationMs);
-
-    /// <summary>Shows a toast with several actions (a question the reader answers from the status bar),
-    /// for <paramref name="durationMs"/> — longer than a plain toast when it asks for a decision.</summary>
-    public void ShowStatusToast(string message, IReadOnlyList<ToastButton> buttons, int durationMs)
     {
+        IReadOnlyList<ToastButton> buttons = actionLabel is not null && action is not null ? [new ToastButton(actionLabel, action)] : [];
         // Already showing this exact message → keep it as-is. Without this, a repeated trigger (e.g. every
         // scroll-wheel notch while zoom is frozen-locked) would dispose+recreate the timer on each call,
         // churning timers and re-arming the same toast indefinitely.
@@ -1499,7 +1442,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
                 StatusToast = null;
                 StatusToastButtons = [];
             }),
-            null, durationMs, Timeout.Infinite);
+            null, ToastDurationMs, Timeout.Infinite);
     }
 
     /// <summary>Invoked by <see cref="StatusBarView"/> when the user clicks one of the toast's actions.</summary>
@@ -1519,10 +1462,10 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     private void WireAnnotationStoreSignals()
     {
         CompositeAnnotationStore.Default.OnSidecarFallback = (_, reason) =>
-            Dispatcher.UIThread.Post(() => ShowStatusToast(SidecarFallbackMessage(reason)));
+            Dispatcher.UIThread.Post(() => ShowNotice(SidecarFallbackMessage(reason), NoticeKind.Attention));
         CompositeAnnotationStore.Default.OnSidecarMigration = _ =>
-            Dispatcher.UIThread.Post(() => ShowStatusToast(
-                "Your private notes will be written into this PDF the next time it is saved."));
+            Dispatcher.UIThread.Post(() => ShowNotice(
+                "Your private notes will be written into this PDF the next time it is saved.", NoticeKind.Attention));
     }
 
     private static string SidecarFallbackMessage(SidecarFallbackReason reason) => reason switch
@@ -1602,7 +1545,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         // Already fully scanned?
         if (doc.AnalysedPageCount >= doc.PageCount)
         {
-            ShowStatusToast("All pages already scanned");
+            ShowNotice("All pages already scanned");
             return;
         }
 
@@ -1716,7 +1659,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         StartScanAllCommand.NotifyCanExecuteChanged();
 
         if (completed)
-            ShowStatusToast(scanned >= total
+            ShowNotice(scanned >= total
                 ? "Scan complete"
                 : $"Scan finished — {scanned} of {total} pages (some could not be analysed)");
     }

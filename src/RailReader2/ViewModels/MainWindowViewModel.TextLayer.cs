@@ -55,7 +55,7 @@ public partial class MainWindowViewModel
         if (_window is null || ActiveTab is not { } tab) return;
         if (!_textLayerTabs.Add(tab))
         {
-            ShowStatusToast("A text layer is already being added to this document.");
+            ShowNotice("A text layer is already being added to this document.");
             return;
         }
         try
@@ -63,13 +63,13 @@ public partial class MainWindowViewModel
             var pages = await Task.Run(() => OcrTextLayer.PagesNeedingOcr(tab.Pdf, tab.State.PdfText));
             if (pages.Count == 0)
             {
-                ShowStatusToast("Every page of this document already has a text layer.");
+                ShowNotice("Every page of this document already has a text layer.");
                 return;
             }
             var (packs, selected) = InstalledTextLayerPacks();
             if (packs.Count == 0)
             {
-                ShowStatusToast("The OCR models are missing from this installation — see the log.");
+                ShowNotice("The OCR models are missing from this installation — see the log.", NoticeKind.Error);
                 _logger.Error("[TextLayer] No OCR model set found (bundled PP-OCRv5 or a downloaded pack).");
                 return;
             }
@@ -82,7 +82,7 @@ public partial class MainWindowViewModel
         catch (Exception ex)
         {
             _logger.Error("[TextLayer] Failed", ex);
-            ShowStatusToast("Adding a text layer failed — see the log for details.");
+            ShowNotice("Adding a text layer failed — see the log for details.", NoticeKind.Error);
         }
         finally
         {

@@ -59,7 +59,7 @@ Everything runs on your own computer. The layout model is included in the downlo
 - Line focus (`F`) and line highlight (`H`) keep your eye on the current line.
 - Freeze panes (toolbar snowflake): pin a table's header row or label column while the rest scrolls, like in a spreadsheet.
 - Portals: keep a figure or table in view while you read the paragraph that refers to it. "See Figure 3" can pin Figure 3 automatically.
-- Hold `Ctrl` and drag to look around freely, then let go to snap back to where you were. Hold `Ctrl` on its own for a second to stay in free pan while you annotate around a figure; tap `Ctrl` to snap back.
+- Hold `Ctrl` and drag to look around freely, then let go to snap back to where you were. Hold `Ctrl` on its own for a second to stay in free pan while you annotate around a figure; tap `Ctrl` to snap back. A banner says when free pan is on.
 
 **Easy on the eyes**
 - Colour filters (high contrast, high visibility, amber, invert), cycled with `C` and remembered per document.

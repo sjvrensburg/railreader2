@@ -350,7 +350,7 @@ public sealed partial class MainWindowViewModel
         if (_controller.FocusedViewport?.Owner is not { } doc || ActiveTab is not { } tab) return;
         if (!IsBlockResolvable(doc, page, block))
         {
-            ShowStatusToast("No detected block here to open in a portal");
+            ShowNotice("No detected block here to open in a portal");
             return;
         }
 
@@ -364,7 +364,7 @@ public sealed partial class MainWindowViewModel
             bitmap = RenderBlockCrop(doc, page, block);
             if (bitmap is null)
             {
-                ShowStatusToast("Could not render block");
+                ShowNotice("Could not render block", NoticeKind.Error);
                 return;
             }
         }
@@ -997,7 +997,7 @@ public sealed partial class MainWindowViewModel
             var pos = _controller.GetReadingPosition();
             if (pos is null)
             {
-                ShowStatusToast("Rail-read to the referencing text first to set the portal source");
+                ShowNotice("Rail-read to the referencing text first to set the portal source");
                 return;
             }
             sp = pos.Page;
@@ -1007,7 +1007,7 @@ public sealed partial class MainWindowViewModel
 
         if (!IsBlockResolvable(doc, sp, sb) || !IsBlockResolvable(doc, targetPage, targetBlock))
         {
-            ShowStatusToast("Block not available yet — wait for layout analysis");
+            ShowNotice("Block not available yet — wait for layout analysis");
             return;
         }
 
@@ -1033,11 +1033,11 @@ public sealed partial class MainWindowViewModel
         if (_controller.FocusedViewport?.Owner is not { } doc) return;
         if (!IsBlockResolvable(doc, page, block))
         {
-            ShowStatusToast("No detected block here to set as a portal target");
+            ShowNotice("No detected block here to set as a portal target");
             return;
         }
         _pendingTargetForLink = (page, block);
-        ShowStatusToast("Portal target set — rail-read to the reference, then “Link from current reading position”");
+        ShowNotice("Portal target set — rail-read to the reference, then “Link from current reading position”");
     }
 
     /// <summary>Right-click path: create the portal from the pending target and the current reading position.</summary>
@@ -1045,7 +1045,7 @@ public sealed partial class MainWindowViewModel
     {
         if (_pendingTargetForLink is not { } t)
         {
-            ShowStatusToast("Set a portal target first (right-click a figure → Set as portal target)");
+            ShowNotice("Set a portal target first (right-click a figure → Set as portal target)");
             return;
         }
         CreatePortal(t.Page, t.Block);
@@ -1058,9 +1058,9 @@ public sealed partial class MainWindowViewModel
         var removed = tab.Portals.Portals.Where(p => p.Id == id).ToList();
         if (tab.Portals.Portals.RemoveAll(p => p.Id == id) == 0) return;
         tab.Portals.Save(tab.FilePath);
-        // Portals have no undo stack; offer recovery on the toast instead of a modal confirm.
+        // Portals have no undo stack; offer recovery on the card instead of a modal confirm.
         string label = removed[0].Label;
-        ShowStatusToast($"Portal deleted: {label}", "Undo", () =>
+        ShowNotice($"Portal deleted: {label}", NoticeKind.Info, new ToastButton("Undo", () =>
         {
             // The tab's portal set is released on close; restoring into it then would save a stale
             // set over whatever a reopened tab has written since.
@@ -1070,7 +1070,7 @@ public sealed partial class MainWindowViewModel
             NotifyPortalsChanged();
             InvalidatePortalMarkers();
             EvaluatePortals(forceRender: true);
-        });
+        }));
         // Drop the pin identity if the deleted portal is the one shown; the forced evaluation below
         // does the single image render-or-clear swap (never two swaps in one pass).
         if (_displayedPortalId == id)

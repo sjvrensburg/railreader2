@@ -212,6 +212,15 @@
         where the AI-guided reading begins. Press <code>R</code> to <a href="#start-rail-here">start
         rail reading at the current zoom</a> instead.
       </p>
+
+      <h3 id="messages">Messages</h3>
+      <p>
+        Messages that matter appear as cards at the bottom left of the page: something failed (red), needs your
+        attention or an answer (amber), or finished or couldn't be done (blue). Red and amber cards stay until you
+        answer or close them. Blue ones go after a few seconds, but not while you point at them or while you are in
+        another program. Small confirmations, such as the name of the colour effect you just chose, show briefly in
+        the status bar instead (in fullscreen, where there is no status bar, as a card).
+      </p>
     </section>
 
     <!-- 2. Basic Navigation -->
@@ -410,10 +419,13 @@
         or other element outside the current reading flow without losing your place.
       </p>
       <p>
-        To stay in free pan without holding the key, hold <code>Ctrl</code> on its own for about a second
-        and let go: free pan stays on, and plain drags pan freely (handy while you add notes or highlights
-        around a figure). Tap <code>Ctrl</code> to snap back. Pressing another key or clicking while holding
-        <code>Ctrl</code> keeps the usual shortcut and drag behaviour.
+        To stay in free pan without holding the key, hold <code>Ctrl</code> on its own for about a second,
+        until the <strong>Free pan</strong> banner at the top of the page says you can release it, and let go:
+        free pan stays on, and plain drags pan freely (handy while you add notes or highlights around a figure). The
+        banner stays while free pan is on. Tap <code>Ctrl</code> on its own to snap back. Pressing another key
+        or clicking while holding <code>Ctrl</code> keeps the usual shortcut and drag behaviour, and doesn't
+        end free pan. You can also go to another tab and come back: the page is as you left it, and
+        <code>Ctrl</code> still takes you back to your line.
       </p>
 
       <h3>Zoom position preservation</h3>
@@ -454,7 +466,7 @@
       </p>
       <p>
         In rail mode, if the current line lands on a block that's sideways relative to the page's
-        rotation, a one-time toast points you at <code>U</code> (&ldquo;Rotate to Read Block&rdquo;)
+        rotation, a one-time message points you at <code>U</code> (&ldquo;Rotate to Read Block&rdquo;)
         &mdash; pressing it rotates the whole page just enough to make that block upright and
         re-runs layout analysis on it, so you get real per-line detection instead of guessed
         geometry. Press <code>U</code> again once it's upright to reset rotation back to 0. A status
@@ -463,7 +475,7 @@
       </p>
       <p>
         With the <strong>PP-DocLayoutV4</strong> layout model you don't have to wait for rail: when a
-        page you open reads as turned on its side (a scan fed in sideways, say), a toast offers to
+        page you open reads as turned on its side (a scan fed in sideways, say), a message offers to
         <strong>rotate the view</strong> the right way &mdash; once per page. Pages with an upright
         text layer are never offered a turn. The other layout models don't predict page orientation,
         so they don't show this.
@@ -868,8 +880,8 @@
         <strong>Signing your notes.</strong> Every note and reply is saved with the name in
         <strong>Settings &gt; Reading &gt; Annotations &gt; Your name</strong>, and that name goes into
         the PDF with them, so people you send the file to can see it. While the name is blank, the first
-        time you start annotating in a session railreader2 offers your computer account&rsquo;s name in the
-        status bar: choose <strong>Use</strong>, <strong>Another name&hellip;</strong> to type your own, or
+        time you start annotating in a session railreader2 offers your computer account&rsquo;s name in a
+        message card: choose <strong>Use</strong>, <strong>Another name&hellip;</strong> to type your own, or
         <strong>Stay unnamed</strong> (it won&rsquo;t ask again). It never fills in a name without asking.
         The same name is suggested next to the box in Settings.
       </p>
@@ -926,13 +938,16 @@
 
       <h3 id="merge-highlights">Merging overlapping highlights</h3>
       <p>
-        Highlighting the same passage twice, or extending a highlight by drawing over its end, leaves two overlapping
-        annotations. Right-click one and choose <strong>Merge Overlapping Highlights</strong> to combine it with every
+        A highlight you draw over one of the same kind and colour joins it, so highlighting a passage twice or drawing
+        over the end of a highlight leaves one highlight, not two. This never touches a highlight that someone else
+        made. To turn it off, untick Edit &rarr; <strong>Merge Overlapping Highlights</strong> &rarr;
+        <strong>Automatically When Drawing</strong>.
+      </p>
+      <p>
+        For highlights that already overlap, right-click one and choose <strong>Merge Overlapping Highlights</strong> to combine it with every
         highlight of the same kind and colour that it overlaps into a single annotation (the item only appears when
         there is something to merge with). Edit &rarr; <strong>Merge Overlapping Highlights</strong> does the same for
-        the selected highlight, or for the <strong>Whole Page</strong> at once. Turn on <strong>Automatically When
-        Drawing</strong> in that submenu to merge each new highlight into whatever it overlaps as you draw it. Every
-        merge is one undo step. If two overlapping highlights carry different comments they are left alone &mdash;
+        the selected highlight, or for the <strong>Whole Page</strong> at once. Every merge is one undo step. If two overlapping highlights carry different comments they are left alone &mdash;
         edit or clear one first. A reviewer's highlight that lives inside a read-only or signed PDF can't be merged,
         because the PDF can't be changed to remove it.
       </p>

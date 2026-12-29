@@ -134,6 +134,7 @@ public partial class BookmarksView : PaneRefreshView
         catch (Exception ex)
         {
             RailReaderLogging.Logger.Error("[Bookmarks] Add bookmark failed", ex);
+            _vm?.ShowNotice("Couldn't add the bookmark — see the log.", NoticeKind.Error);
         }
     }
 
@@ -163,6 +164,7 @@ public partial class BookmarksView : PaneRefreshView
         catch (Exception ex)
         {
             RailReaderLogging.Logger.Error("[Bookmarks] Delete bookmark failed", ex);
+            _vm?.ShowNotice("Couldn't delete the bookmark — see the log.", NoticeKind.Error);
         }
     }
 

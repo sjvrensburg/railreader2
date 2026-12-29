@@ -188,7 +188,7 @@ public sealed partial class MainWindowViewModel
     public bool ZoomBlockedByFreeze()
     {
         if (!IsFrozen) return false;
-        ShowStatusToast("Zoom is disabled while panes are frozen — unfreeze (Z) to zoom");
+        ShowNotice("Zoom is disabled while panes are frozen — unfreeze (Z) to zoom");
         return true;
     }
 

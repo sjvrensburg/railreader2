@@ -209,7 +209,7 @@ public partial class UpdateDialog : Window
                 break;
             case Step.Ready when _prepared is { } p:
                 _vm?.FinishUpdate(p, restartNow: false);
-                _vm?.ShowStatusToast($"RailReader2 {p.Version} will install when you close it.");
+                _vm?.ShowNotice($"RailReader2 {p.Version} will install when you close it.");
                 Close();
                 break;
         }

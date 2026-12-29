@@ -67,6 +67,22 @@
             </StackPanel>
         </Border>
 
+        <!-- Free pan (Ctrl): says when Ctrl has been held long enough to let go, then stays while this view is
+             in free pan, with the way back. Code sets it per view. Below the toolbar, because the message
+             cards (NoticesView) can reach the bottom centre with large text. -->
+        <Border Name="FreePanBanner" IsVisible="False"
+                VerticalAlignment="Top" HorizontalAlignment="Center"
+                Margin="0,72,0,0"
+                Background="#CC000000" CornerRadius="6" Padding="16,8"
+                BoxShadow="0 2 8 0 #40000000"
+                IsHitTestVisible="False"
+                a:AutomationProperties.LiveSetting="Polite">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <TextBlock Text="Free pan" FontWeight="Bold" Foreground="#FFAA00" VerticalAlignment="Center" />
+                <TextBlock Name="FreePanText" Foreground="White" VerticalAlignment="Center" />
+            </StackPanel>
+        </Border>
+
         <!-- Scan All overlay: faded viewport + opaque progress card -->
         <Border IsVisible="{Binding IsScanAllActive}"
                 Background="#50000000"

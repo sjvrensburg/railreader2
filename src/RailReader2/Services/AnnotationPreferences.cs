@@ -14,9 +14,9 @@ public sealed class AnnotationPreferences
     /// <summary>When true, a newly drawn highlight/underline/strike-out/squiggle that overlaps an
     /// existing one of the same kind and colour is merged into it on release, instead of being
     /// added as a second, overlapping annotation (Core's
-    /// <c>AnnotationInteractionHandler.AutoMergeTextMarkup</c>). Off by default: a merge gives the
-    /// result a fresh identity, which matters for reviewers' highlights that live in the PDF.</summary>
-    public bool AutoMergeTextMarkup { get; set; }
+    /// <c>AnnotationInteractionHandler.AutoMergeTextMarkup</c>). Never merges away someone else's
+    /// highlight: a merge gives the result a fresh identity and drops the original from the PDF.</summary>
+    public bool AutoMergeTextMarkup { get; set; } = true;
 
     /// <summary>Optional reader-given names for the shared annotation palette ("definition", "question",
     /// "result"…), keyed by upper-case hex colour. Purely a label: the annotation still stores only its

@@ -23,7 +23,7 @@ public sealed partial class MainWindowViewModel
         // mode up front with an explanation instead of offering tools that can't work.
         if (!IsAnnotationMode && IsViewRotated)
         {
-            ShowStatusToast("Annotations are unavailable while the view is rotated");
+            ShowNotice("Annotations are unavailable while the view is rotated");
             return;
         }
         IsAnnotationMode = !IsAnnotationMode;
@@ -34,7 +34,7 @@ public sealed partial class MainWindowViewModel
         // As in ToggleAnnotationMode: no annotation tools while the view is rotated.
         if (tool is not AnnotationTool.None and not AnnotationTool.TextSelect && IsViewRotated)
         {
-            ShowStatusToast("Annotations are unavailable while the view is rotated");
+            ShowNotice("Annotations are unavailable while the view is rotated");
             return;
         }
 
@@ -85,14 +85,14 @@ public sealed partial class MainWindowViewModel
     {
         if (IsViewRotated)
         {
-            ShowStatusToast("Annotations are unavailable while the view is rotated");
+            ShowNotice("Annotations are unavailable while the view is rotated");
             return;
         }
         var palette = AnnotationInteractionHandler.AnnotationColors;
         if (paletteIndex < 0 || paletteIndex >= palette.Length) return;
         if (SelectedAnnotation is not { } ann || !IsOnFocusedPage(ann))
         {
-            ShowStatusToast("Select an annotation on this page first — click a highlight or note in browse mode");
+            ShowNotice("Select an annotation on this page first — click a highlight or note in browse mode");
             return;
         }
         if (_controller.FocusedViewport?.Owner is not { } doc) return;
@@ -171,10 +171,9 @@ public sealed partial class MainWindowViewModel
             AnnotationInteractionHandler.IsTextMarkupTool(ActiveTool) &&
             vp.Owner.GetOrExtractText(vp.CurrentPage).CharBoxes.Count == 0)
         {
-            ShowStatusToast(
-                "No selectable text on this page — try Pen/Rectangle, or",
-                "add a text layer…",
-                () => FireAndForget(AddTextLayer(), nameof(AddTextLayer)));
+            ShowNotice(
+                "There is no selectable text on this page. Use the pen or rectangle, or add a text layer.", NoticeKind.Info,
+                new ToastButton("Add a text layer…", () => FireAndForget(AddTextLayer(), nameof(AddTextLayer))));
             return;
         }
 
@@ -205,20 +204,7 @@ public sealed partial class MainWindowViewModel
 
     public void HandleAnnotationPointerUp(double pageX, double pageY)
     {
-        // Auto-merge is a preference, but it can't apply where the merge would be undone on reload:
-        // on a read-only/signed PDF only RailReader-authored annotations reach the sidecar, so a
-        // reviewer's in-PDF highlight merged away here would come back from the PDF next time,
-        // beside the merged copy. Re-decide per gesture (the focused document changes) — but only
-        // for a text-markup commit, the one path Core reads the flag on (its own gate is a pending
-        // text-markup preview, mirrored here): the storage probe opens the PDF for writing — and
-        // the first time per document reads it whole for the signature check — which a pen stroke,
-        // an eraser click, or a highlight-tool click that dragged nothing shouldn't pay for.
-        _controller.Annotations.AutoMergeTextMarkup =
-            AutoMergeTextMarkup
-            && AnnotationInteractionHandler.IsTextMarkupTool(ActiveTool)
-            && _controller.Annotations.PreviewAnnotation is TextMarkupAnnotation
-            && _controller.FocusedViewport is { } vpUp
-            && IsAnnotationStorageInPdf(vpUp.Owner);
+        _controller.Annotations.AutoMergeTextMarkup = CanAutoMergePreview();
         if (_controller.Annotations.HandleAnnotationPointerUp(_controller.FocusedViewport, pageX, pageY))
         {
             InvalidateAnnotations();
@@ -306,12 +292,12 @@ public sealed partial class MainWindowViewModel
     {
         if (IsViewRotated)
         {
-            ShowStatusToast("Annotations are unavailable while the view is rotated");
+            ShowNotice("Annotations are unavailable while the view is rotated");
             return;
         }
         if (SelectedAnnotation is not { } ann)
         {
-            ShowStatusToast("Select an annotation first — click a highlight or note in browse mode");
+            ShowNotice("Select an annotation first — click a highlight or note in browse mode");
             return;
         }
         // The handler's selection is shared across pages, tabs and documents and isn't cleared on
@@ -320,12 +306,12 @@ public sealed partial class MainWindowViewModel
         // document, so the edit is never saved where it belongs.
         if (!IsOnFocusedPage(ann))
         {
-            ShowStatusToast("Select an annotation on this page first — click a highlight or note in browse mode");
+            ShowNotice("Select an annotation on this page first — click a highlight or note in browse mode");
             return;
         }
         if (!CanEditComment(ann))
         {
-            ShowStatusToast("Text boxes can't take a comment");
+            ShowNotice("Text boxes can't take a comment");
             return;
         }
         FireAndForget(EditAnnotationComment(ann), nameof(EditAnnotationComment));
@@ -403,7 +389,7 @@ public sealed partial class MainWindowViewModel
             InvalidateAnnotations();
             NotifyAnnotationsMutated();
             if (replies > 0)
-                ShowStatusToast(replies == 1
+                ShowNotice(replies == 1
                     ? "Deleted the comment and its reply — Ctrl+Z to undo"
                     : $"Deleted the comment and its {replies} replies — Ctrl+Z to undo");
         }
@@ -464,14 +450,14 @@ public sealed partial class MainWindowViewModel
             }
             else
             {
-                ShowStatusToast("No text under this highlight to copy");
+                ShowNotice("No text under this highlight to copy");
             }
             return;
         }
 
         if (!_controller.Annotations.CopySelectedAnnotation(_controller.FocusedViewport))
         {
-            ShowStatusToast("This annotation can't be copied");
+            ShowNotice("This annotation can't be copied");
             return;
         }
         // A note's or text box's body also goes to the system clipboard, so it can be pasted
@@ -487,12 +473,12 @@ public sealed partial class MainWindowViewModel
         if (IsViewRotated || SelectedAnnotation is not { } ann) return;
         if (ann is TextMarkupAnnotation)
         {
-            ShowStatusToast("Highlights can't be cut — press Delete to remove one");
+            ShowNotice("Highlights can't be cut — press Delete to remove one");
             return;
         }
         if (!_controller.Annotations.CutSelectedAnnotation(_controller.FocusedViewport))
         {
-            ShowStatusToast("This annotation can't be cut");
+            ShowNotice("This annotation can't be cut");
             return;
         }
         OnPropertyChanged(nameof(HasAnnotationClipboard));
@@ -509,13 +495,13 @@ public sealed partial class MainWindowViewModel
         if (!HasAnnotationClipboard || _controller.FocusedViewport is not { } vp) return;
         if (AnnotationInteractionHandler.IsPasteBlockedByRotation(vp))
         {
-            ShowStatusToast("Annotations are unavailable while the view is rotated");
+            ShowNotice("Annotations are unavailable while the view is rotated");
             return;
         }
         var pasted = _controller.Annotations.PasteAnnotation(vp, (float?)pageX, (float?)pageY);
         if (pasted is null)
         {
-            ShowStatusToast("Couldn't paste the annotation here");
+            ShowNotice("Couldn't paste the annotation here");
             return;
         }
         OnPropertyChanged(nameof(SelectedAnnotation));
@@ -590,7 +576,7 @@ public sealed partial class MainWindowViewModel
         catch (Exception ex)
         {
             _logger.Error("[Copy Notes] failed", ex);
-            ShowStatusToast("Couldn't copy the notes — see the log for details");
+            ShowNotice("Couldn't copy the notes — see the log for details", NoticeKind.Error);
             return;
         }
         CopyToClipboard?.Invoke(markdown);
@@ -643,6 +629,26 @@ public sealed partial class MainWindowViewModel
         }
     }
 
+    /// <summary>Whether the highlight being finished should be merged into the ones it overlaps. Decided per
+    /// gesture, from the highlights this one touches:
+    /// <list type="bullet">
+    /// <item>never someone else's: the merge deletes the originals from the PDF, and with them who made them;</item>
+    /// <item>one in the PDF only when the PDF can be written, or it would come back from there on the next
+    /// open, beside the merged copy. That check opens the file, so it comes last.</item>
+    /// </list></summary>
+    private bool CanAutoMergePreview()
+    {
+        if (!AutoMergeTextMarkup || !AnnotationInteractionHandler.IsTextMarkupTool(ActiveTool)) return false;
+        if (_controller.Annotations.PreviewAnnotation is not TextMarkupAnnotation preview) return false;
+        if (_controller.FocusedViewport is not { } vp
+            || AnnotationInteractionHandler.GetCurrentPageAnnotations(vp) is not { } list) return false;
+        var cluster = TextMarkupMerge.FindCluster(list, preview);
+        return cluster.Count > 1
+            && !cluster.Any(m => RailReader2.Library.NoteOwnership.IsReviewer(
+                m.Source == AnnotationSource.InPdf, m.WrittenByRailReader, m.Author, AnnotationAuthorName))
+            && !IsMergeBlockedByStorage(vp, cluster);
+    }
+
     /// <summary>Raised after a palette colour is named or renamed, so open views can relabel.</summary>
     public event Action? ColourNamesChanged;
 
@@ -687,9 +693,8 @@ public sealed partial class MainWindowViewModel
     // The author is written into every annotation saved into a PDF, so it travels with the file: never set it
     // from the OS silently. While no name is set, offer the account's name once per session when the reader
     // starts annotating (entering annotation mode, or a reply), before anything is signed. "Stay unnamed"
-    // is remembered (AnnotationPreferences.AuthorNameDeclined); letting the toast time out asks next session.
+    // is remembered (AnnotationPreferences.AuthorNameDeclined); closing the card asks next session.
 
-    private const int AuthorPromptDurationMs = 15000;
     private bool _authorPromptShown;
 
     /// <summary>The name to suggest as the author: the OS account's (see <see cref="AccountNameDetector"/>).</summary>
@@ -717,7 +722,7 @@ public sealed partial class MainWindowViewModel
             _annotationPrefs.AuthorNameDeclined = true;
             _annotationPrefs.Save();
         }));
-        ShowStatusToast(message, buttons, AuthorPromptDurationMs);
+        ShowNotice(message, NoticeKind.Attention, [.. buttons]);
     }
 
     // --- Reply threads (Core 0.71.0) ---
@@ -731,7 +736,7 @@ public sealed partial class MainWindowViewModel
         if (DialogOwner is not { } owner) return;
         if (IsViewRotated)
         {
-            ShowStatusToast("Annotations are unavailable while the view is rotated");
+            ShowNotice("Annotations are unavailable while the view is rotated");
             return;
         }
         doc ??= _controller.FocusedViewport?.Owner ?? ActiveTab?.State;
@@ -749,7 +754,7 @@ public sealed partial class MainWindowViewModel
 
         if (doc.AddReply(parent, text, AnnotationAuthorName) is null)
         {
-            ShowStatusToast("Couldn't add the reply — the comment is no longer in the document");
+            ShowNotice("Couldn't add the reply — the comment is no longer in the document", NoticeKind.Error);
             return;
         }
         InvalidateAnnotations();
@@ -761,13 +766,13 @@ public sealed partial class MainWindowViewModel
     {
         if (SelectedAnnotation is not { } ann)
         {
-            ShowStatusToast("Select an annotation first — click a highlight or note in browse mode");
+            ShowNotice("Select an annotation first — click a highlight or note in browse mode");
             return;
         }
         // The shared selection outlives page and tab changes: don't collect a reply for a stale target.
         if (!IsOnFocusedPage(ann))
         {
-            ShowStatusToast("Select an annotation on this page first — click a highlight or note in browse mode");
+            ShowNotice("Select an annotation on this page first — click a highlight or note in browse mode");
             return;
         }
         FireAndForget(ReplyToAnnotation(ann), nameof(ReplyToAnnotation));
@@ -795,14 +800,14 @@ public sealed partial class MainWindowViewModel
     {
         if (IsViewRotated)
         {
-            ShowStatusToast("Annotations are unavailable while the view is rotated");
+            ShowNotice("Annotations are unavailable while the view is rotated");
             return false;
         }
         NavigateToAnnotation(page, ann);
         // Selected AND on the focused view's page: with split panes the focused viewport can belong to
         // a different document than the Comments pane's, and Core edits/deletes against the focused view.
         if (ReferenceEquals(SelectedAnnotation, ann) && IsOnFocusedPage(ann)) return true;
-        ShowStatusToast("Couldn't go to that comment — try again in a moment");
+        ShowNotice("Couldn't go to that comment — try again in a moment");
         return false;
     }
 
@@ -847,12 +852,12 @@ public sealed partial class MainWindowViewModel
         if (_controller.FocusedViewport is not { } vp) return;
         if (IsViewRotated)
         {
-            ShowStatusToast("Annotations are unavailable while the view is rotated");
+            ShowNotice("Annotations are unavailable while the view is rotated");
             return;
         }
         if (SelectedAnnotation is not TextMarkupAnnotation markup)
         {
-            ShowStatusToast("Select a highlight first — click it in browse mode");
+            ShowNotice("Select a highlight first — click it in browse mode");
             return;
         }
         // Core's merge accepts a seed that isn't in the page list (for a not-yet-added preview), so
@@ -860,19 +865,19 @@ public sealed partial class MainWindowViewModel
         // whatever its old geometry happens to overlap here. Refuse it, as Delete does.
         if (AnnotationInteractionHandler.GetCurrentPageAnnotations(vp) is not { } list || !list.Contains(markup))
         {
-            ShowStatusToast("Select a highlight on this page first — click it in browse mode");
+            ShowNotice("Select a highlight on this page first — click it in browse mode");
             return;
         }
         if (IsMergeBlockedByStorage(vp, TextMarkupMerge.FindCluster(list, markup)))
         {
-            ShowStatusToast(MergeBlockedMessage);
+            ShowNotice(MergeBlockedMessage);
             return;
         }
 
         var merged = _controller.Annotations.MergeSelectedTextMarkup(vp, out var refusal);
         if (merged is null)
         {
-            ShowStatusToast(MergeRefusalMessage(refusal, markup));
+            ShowNotice(MergeRefusalMessage(refusal, markup));
             return;
         }
         OnPropertyChanged(nameof(SelectedAnnotation));
@@ -888,12 +893,12 @@ public sealed partial class MainWindowViewModel
         if (_controller.FocusedViewport is not { } vp) return;
         if (IsViewRotated)
         {
-            ShowStatusToast("Annotations are unavailable while the view is rotated");
+            ShowNotice("Annotations are unavailable while the view is rotated");
             return;
         }
         if (AnnotationInteractionHandler.GetCurrentPageAnnotations(vp) is not { } list)
         {
-            ShowStatusToast("No highlights on this page");
+            ShowNotice("No highlights on this page");
             return;
         }
         // Refuse the whole sweep rather than silently skipping the protected clusters: the user
@@ -907,14 +912,14 @@ public sealed partial class MainWindowViewModel
             if (TextMarkupMerge.FindCluster(list, m).Count < 2) continue;
             storageInPdf ??= IsAnnotationStorageInPdf(vp.Owner);
             if (storageInPdf.Value) break; // writable: no cluster on this page can be blocked
-            ShowStatusToast(MergeBlockedMessage);
+            ShowNotice(MergeBlockedMessage);
             return;
         }
 
         int removed = vp.Owner.MergeOverlappingTextMarkup(vp.CurrentPage);
         if (removed == 0)
         {
-            ShowStatusToast("No overlapping highlights of the same colour on this page");
+            ShowNotice("No overlapping highlights of the same colour on this page");
             return;
         }
         // The selection may have been one of the merged-away sources.
@@ -957,7 +962,7 @@ public sealed partial class MainWindowViewModel
         if (_window is null || ActiveTab is not { } tab) return;
         if (_exportingTabs.Contains(tab))
         {
-            ShowStatusToast("An annotated export of this tab is already running.");
+            ShowNotice("An annotated export of this tab is already running.");
             return;
         }
 
@@ -978,7 +983,7 @@ public sealed partial class MainWindowViewModel
         // catch it here and explain — the annotations are already saved inside the encrypted PDF.
         if (!string.IsNullOrEmpty(tab.Pdf.Password))
         {
-            ShowStatusToast("This PDF is password-protected — a flattened export would remove its password, so it's blocked. Your annotations are already saved inside the encrypted PDF.");
+            ShowNotice("This PDF is password-protected — a flattened export would remove its password, so it's blocked. Your annotations are already saved inside the encrypted PDF.", NoticeKind.Attention);
             return;
         }
 
@@ -988,7 +993,7 @@ public sealed partial class MainWindowViewModel
         // otherwise drop the guard while the first is still running.
         if (!_exportingTabs.Add(tab))
         {
-            ShowStatusToast("An annotated export of this tab is already running.");
+            ShowNotice("An annotated export of this tab is already running.");
             return;
         }
         try
@@ -1008,12 +1013,12 @@ public sealed partial class MainWindowViewModel
         {
             // Backstop in case Core refuses for a reason the pre-check above missed.
             _logger.Error("[Export] Refused", ex);
-            ShowStatusToast("This PDF can't be exported to a flattened copy. Your annotations are saved inside the original PDF.");
+            ShowNotice("This PDF can't be exported to a flattened copy. Your annotations are saved inside the original PDF.", NoticeKind.Error);
         }
         catch (Exception ex)
         {
             _logger.Error("[Export] Failed", ex);
-            ShowStatusToast("Annotated export failed — see the log for details. Your annotations are saved inside the original PDF.");
+            ShowNotice("Annotated export failed — see the log for details. Your annotations are saved inside the original PDF.", NoticeKind.Error);
         }
         finally
         {
@@ -1071,11 +1076,12 @@ public sealed partial class MainWindowViewModel
         try
         {
             AnnotationService.ExportJson(tab.Annotations, outputPath);
-            ShowStatusToast($"Annotations exported to {Path.GetFileName(outputPath)}");
+            ShowNotice($"Annotations exported to {Path.GetFileName(outputPath)}");
         }
         catch (Exception ex)
         {
             _logger.Error("[Export JSON] Failed", ex);
+            ShowNotice("Couldn't export the annotations — see the log for details.", NoticeKind.Error);
         }
     }
 
@@ -1112,20 +1118,20 @@ public sealed partial class MainWindowViewModel
             var imported = AnnotationService.ImportJson(inputPath);
             if (imported is null)
             {
-                ShowStatusToast("Failed to read annotation file");
+                ShowNotice("Failed to read annotation file", NoticeKind.Error);
                 return;
             }
 
             int added = AnnotationService.MergeInto(tab.State.Annotations, imported);
             ApplyMergedAnnotations(tab);
-            ShowStatusToast(added > 0
+            ShowNotice(added > 0
                 ? $"Imported {added} annotation(s) from {Path.GetFileName(inputPath)}"
                 : "No new annotations found in file");
         }
         catch (Exception ex)
         {
             _logger.Error("[Import JSON] Failed", ex);
-            ShowStatusToast("Failed to import annotations");
+            ShowNotice("Failed to import annotations", NoticeKind.Error);
         }
     }
 
@@ -1163,11 +1169,12 @@ public sealed partial class MainWindowViewModel
             }
 
             using (var current = File.OpenRead(LogFilePath)) current.CopyTo(output);
-            ShowStatusToast($"Log exported to {Path.GetFileName(outputPath)}");
+            ShowNotice($"Log exported to {Path.GetFileName(outputPath)}");
         }
         catch (Exception ex)
         {
             _logger.Error("[Export Log] Failed", ex);
+            ShowNotice($"Couldn't export the log: {ex.Message}", NoticeKind.Error);
         }
     }
 }
