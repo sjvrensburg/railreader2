@@ -192,6 +192,7 @@
         Use <strong>File &rarr; Open</strong> or press <code>Ctrl+O</code> to open a PDF, or drag one
         (or several) from your file manager onto the window &mdash; each opens in its own tab, and a
         dropped <code>.railreading</code> package is imported as from File &rarr; Open.
+        (An image dropped on a page is <a href="#adding-images">placed there</a>.)
         You can also pass a file path as a command-line argument.
         When no file is open, a welcome panel shows an <strong>Open a PDF&hellip;</strong> button and
         a few quick hints for getting started with rail reading. Once you have opened some documents,
@@ -869,7 +870,7 @@
         <li><strong>Rectangle</strong> (<code>3</code>) &mdash; Draw rectangular outlines or filled regions.</li>
         <li><strong>Text Note</strong> (<code>4</code>) &mdash; Click to place a note. Shows as a small folded-corner icon; click the icon in browse mode to expand/collapse the popup. Click an existing note in Text Note mode to edit.</li>
         <li><strong>Text Box</strong> &mdash; typewriter-style free text; drag a box, then type its text in the note editor.</li>
-        <li><strong>Eraser</strong> (<code>5</code>) &mdash; Click on an annotation to remove it.</li>
+        <li><strong>Eraser</strong> (<code>5</code>) &mdash; Click on an annotation to remove it (not an image: select it and press <code>Delete</code>).</li>
       </ul>
       <p>
         Number keys <code>1</code>&ndash;<code>5</code> jump straight to Highlight, Pen, Rectangle,
@@ -984,13 +985,34 @@
         This uses the same undo-supported removal as the eraser.
       </p>
 
+      <h3 id="adding-images">Adding images</h3>
+      <p>
+        Copy a picture anywhere (a screenshot, <strong>Copy image</strong> in a browser, an image file in your
+        file manager, or <strong>Copy Image</strong> on a figure in RailReader2) and press <code>Ctrl+V</code>.
+        It appears in the middle of the part of the page you are looking at, selected. Drag it to move it, or
+        drag a corner to resize it; it keeps its proportions. Right-click and choose <strong>Paste Here</strong>
+        to place it at the pointer.
+      </p>
+      <p>
+        You can also <strong>drag images onto a page</strong>, from your file manager or another app: they
+        land where you drop them. (Some browsers hand over only a link, not the picture. Copy the image and paste
+        it instead.) This works in split panes and tear-off windows too.
+      </p>
+      <p>
+        A pasted or dropped image is an annotation: you can add a comment to it, copy it, delete it with
+        <code>Delete</code> and undo every step. It is saved in the PDF, and other PDF readers show it as a
+        stamp. Ink and notes always show on top of it, and the eraser leaves it alone. Very large pictures are
+        scaled down to 8 megapixels. If you copied both an image and an annotation, <code>Ctrl+V</code> pastes
+        the one you copied last.
+      </p>
+
       <h3>Copy and paste</h3>
       <p>
-        Select a text note, text box, rectangle, or pen stroke and press <code>Ctrl+C</code> to copy it
+        Select a text note, text box, rectangle, pen stroke, or image and press <code>Ctrl+C</code> to copy it
         (or <code>Ctrl+X</code> to cut it). <code>Ctrl+V</code> pastes it onto the current page &mdash; of
         the same document or any other open one. Pasting back onto the page it came from offsets each copy
         slightly so it doesn't sit on top of the original. Right-click on the page and choose
-        <strong>Paste Annotation Here</strong> to place it at the pointer instead. A pasted annotation is a
+        <strong>Paste Here</strong> to place it at the pointer instead. A pasted annotation is a
         new annotation of its own, saved like any other, and <code>Ctrl+Z</code> undoes the paste.
       </p>
       <p>
@@ -1969,7 +1991,7 @@ railreader2-cli library status [--documents]</code></pre>
           <tr><td>Delete / Backspace</td><td>Delete selected annotation (browse mode)</td></tr>
           <tr><td>Ctrl+C</td><td>Copy selected text, or the selected annotation</td></tr>
           <tr><td>Ctrl+X</td><td>Cut selected annotation</td></tr>
-          <tr><td>Ctrl+V</td><td>Paste annotation onto the current page</td></tr>
+          <tr><td>Ctrl+V</td><td>Paste an image or a copied annotation onto the current page</td></tr>
           <tr><td>F7</td><td>Next misspelling (in the note editor)</td></tr>
           <tr><td>Escape</td><td>Cancel tool / close search / stop auto-scroll / exit fullscreen</td></tr>
         </tbody>

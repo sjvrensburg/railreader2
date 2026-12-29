@@ -78,6 +78,9 @@ public sealed partial class MainWindowViewModel
     /// <summary>Display names for <see cref="AnnotationInteractionHandler.AnnotationColors"/>, same order.</summary>
     public static readonly string[] AnnotationColourNames = ["Yellow", "Green", "Red", "Blue", "Black"];
 
+    /// <summary>False for a pasted image, whose <see cref="Annotation.Color"/> is never shown.</summary>
+    public static bool HasColour(Annotation ann) => ann is not ImageAnnotation;
+
     /// <summary>Recolours the selected annotation to a palette entry as one undo step — the colour
     /// picker for an annotation that already exists (the toolbar's flyout only sets the colour the
     /// NEXT stroke is drawn with). Opacity is kept, so a highlight stays translucent.</summary>
@@ -93,6 +96,11 @@ public sealed partial class MainWindowViewModel
         if (SelectedAnnotation is not { } ann || !IsOnFocusedPage(ann))
         {
             ShowNotice("Select an annotation on this page first — click a highlight or note in browse mode");
+            return;
+        }
+        if (!HasColour(ann))
+        {
+            ShowNotice("An image has no colour to change");
             return;
         }
         if (_controller.FocusedViewport?.Owner is not { } doc) return;
@@ -270,6 +278,7 @@ public sealed partial class MainWindowViewModel
     {
         TextNoteAnnotation => "Text Note",
         FreeTextAnnotation => "Text Box",
+        ImageAnnotation => "Comment on image",
         TextMarkupAnnotation m => $"Comment on {MarkupNoun(m)}",
         _ => "Comment",
     };
@@ -396,27 +405,29 @@ public sealed partial class MainWindowViewModel
     }
 
     // --- Copy / cut / paste (Core 0.63.0) ---
-    // Notes, text boxes, rectangles and pen strokes are copyable, within and across documents (the
+    // Notes, text boxes, rectangles, pen strokes and images are copyable, within and across documents (the
     // clipboard lives in the shared AnnotationInteractionHandler). Text markup is not: it only means
     // something over the text it was made on, so "copying" one copies that text instead.
 
     public bool HasAnnotationClipboard => _controller.Annotations.HasAnnotationClipboard;
 
     /// <summary>The topmost annotation under a page point on the focused view's page, or null.
-    /// Mirrors Core's browse hit-test priority: a movable annotation wins over text markup, whose
-    /// union bounds can cover a note or box drawn earlier.</summary>
+    /// Mirrors Core's browse hit-test priority: a movable annotation wins over an image, which is drawn
+    /// beneath the rest, and that over text markup, whose union bounds can cover a note or box drawn
+    /// earlier.</summary>
     public Annotation? FindAnnotationAt(double pageX, double pageY)
     {
         if (IsViewRotated || _controller.FocusedViewport is not { } vp) return null;
         if (AnnotationInteractionHandler.GetCurrentPageAnnotations(vp) is not { } list) return null;
-        Annotation? markup = null;
+        Annotation? image = null, markup = null;
         for (int i = list.Count - 1; i >= 0; i--)
         {
             if (!AnnotationGeometry.HitTest(list[i], (float)pageX, (float)pageY)) continue;
-            if (list[i] is not TextMarkupAnnotation) return list[i];
-            markup ??= list[i];
+            if (list[i] is ImageAnnotation) image ??= list[i];
+            else if (list[i] is TextMarkupAnnotation) markup ??= list[i];
+            else return list[i];
         }
-        return markup;
+        return image ?? markup;
     }
 
     /// <summary>Select an annotation (e.g. the one under a right-click) so its chrome shows and the
@@ -464,6 +475,7 @@ public sealed partial class MainWindowViewModel
         // into other apps; Ctrl+V inside railreader2 still pastes the annotation itself.
         if (ann is TextNoteAnnotation or FreeTextAnnotation && !string.IsNullOrWhiteSpace(ann.EffectiveContents))
             CopyToClipboard?.Invoke(ann.EffectiveContents);
+        OnAnnotationCopied(ann);
         OnPropertyChanged(nameof(HasAnnotationClipboard));
         ShowStatusToast("Annotation copied — Ctrl+V to paste");
     }
@@ -481,6 +493,7 @@ public sealed partial class MainWindowViewModel
             ShowNotice("This annotation can't be cut");
             return;
         }
+        OnAnnotationCopied(ann);
         OnPropertyChanged(nameof(HasAnnotationClipboard));
         OnPropertyChanged(nameof(SelectedAnnotation));
         InvalidateAnnotations();
@@ -489,8 +502,8 @@ public sealed partial class MainWindowViewModel
 
     /// <summary>Paste the copied annotation onto the focused view's current page — at its original
     /// position (nudged when pasting back onto the source page), or with its top-left at the given
-    /// page point (context menu "Paste Here").</summary>
-    public void PasteAnnotation(double? pageX = null, double? pageY = null)
+    /// page point (context menu "Paste Here"). Reached through <see cref="PasteAsync"/>.</summary>
+    private void PasteAnnotation(double? pageX = null, double? pageY = null)
     {
         if (!HasAnnotationClipboard || _controller.FocusedViewport is not { } vp) return;
         if (AnnotationInteractionHandler.IsPasteBlockedByRotation(vp))
@@ -603,6 +616,7 @@ public sealed partial class MainWindowViewModel
         FreehandAnnotation => "Drawing",
         CaretAnnotation => "Caret",
         FreeTextAnnotation => "Text box",
+        ImageAnnotation => "Image",
         _ => "Annotation",
     };
 
@@ -653,6 +667,8 @@ public sealed partial class MainWindowViewModel
     public event Action? ColourNamesChanged;
 
     /// <summary>The reader's name for an annotation colour (Settings ▸ Reading ▸ Annotations), or null.</summary>
+    public string? CategoryOf(Annotation ann) => HasColour(ann) ? ColourName(ann.Color) : null;
+
     public string? ColourName(string? hexColour) => _annotationPrefs.NameFor(hexColour);
 
     /// <summary>Palette entry <paramref name="index"/> as shown to the reader: its built-in colour name,

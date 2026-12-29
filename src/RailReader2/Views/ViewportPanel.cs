@@ -592,7 +592,7 @@ public class ViewportPanel : Panel
                 cutAnnItem.Click += (_, _) => vm.CutSelectedAnnotation();
                 menu.Items.Add(cutAnnItem);
             }
-            menu.Items.Add(BuildAnnotationColourMenu(vm, ann));
+            if (MainWindowViewModel.HasColour(ann)) menu.Items.Add(BuildAnnotationColourMenu(vm, ann));
             var deleteAnnItem = new MenuItem
             {
                 Header = ann is TextMarkupAnnotation ? "Delete Highlight" : "Delete Annotation",
@@ -601,14 +601,10 @@ public class ViewportPanel : Panel
             deleteAnnItem.Click += (_, _) => vm.DeleteSelectedAnnotation();
             menu.Items.Add(deleteAnnItem);
         }
-        if (vm.HasAnnotationClipboard)
-        {
-            var pasteItem = new MenuItem { Header = "Paste Annotation Here", IsEnabled = !vm.IsViewRotated };
-            pasteItem.Click += (_, _) => vm.PasteAnnotation(pageX, pageY);
-            menu.Items.Add(pasteItem);
-        }
-        if (menu.Items.Count > 0)
-            menu.Items.Add(new Separator());
+        var pasteItem = new MenuItem { Header = "Paste Here", IsEnabled = !vm.IsViewRotated };
+        pasteItem.Click += (_, _) => vm.FireAndForget(vm.PasteAsync(pageX, pageY), nameof(vm.PasteAsync));
+        menu.Items.Add(pasteItem);
+        menu.Items.Add(new Separator());
 
         // Block actions (Copy as LaTeX / Markdown / Description / Image) when over a detected block.
         if (vm.FindBlockAt(pageX, pageY) is { } hit)
@@ -845,6 +841,14 @@ public class ViewportPanel : Panel
         double legacyX = (screenPos.X - cam.OffsetX) / cam.Zoom;
         double legacyY = (screenPos.Y - cam.OffsetY) / cam.Zoom;
         return (legacyX, legacyY);
+    }
+
+    /// <summary>Where a drop landed, on the page it landed on (made the current one). No gesture follows.</summary>
+    internal (double PageX, double PageY) PagePointForDrop(Point screenPos)
+    {
+        var point = ScreenToPage(screenPos);
+        _gesturePage = null;
+        return point;
     }
 
     /// <summary>Resolves a screen point against the page the CURRENT gesture is pinned to

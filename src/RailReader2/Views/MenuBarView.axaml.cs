@@ -185,7 +185,7 @@ public partial class MenuBarView : UserControl
     private void OnRedo(object? s, RoutedEventArgs e) => Vm?.RedoAnnotation();
     private void OnCut(object? s, RoutedEventArgs e) => Vm?.CutSelectedAnnotation();
     private void OnCopy(object? s, RoutedEventArgs e) => Vm?.CopySelection();
-    private void OnPaste(object? s, RoutedEventArgs e) => Vm?.PasteAnnotation();
+    private void OnPaste(object? s, RoutedEventArgs e) => Vm?.FireAndForget(Vm.PasteAsync(), nameof(Vm.PasteAsync));
     private void OnDeleteAnnotation(object? s, RoutedEventArgs e) => Vm?.DeleteSelectedAnnotation();
     private void OnReplyToComment(object? s, RoutedEventArgs e) => Vm?.ReplyToSelectedAnnotation();
     private void OnEditComment(object? s, RoutedEventArgs e) => Vm?.EditSelectedAnnotationComment();

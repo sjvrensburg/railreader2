@@ -148,7 +148,7 @@ public partial class CommentsView : PaneRefreshView
             entries.Add(new CommentEntryViewModel
             {
                 Annotation = thread.Root, PageIndex = thread.Page, Depth = 0,
-                Category = _vm.ColourName(thread.Root.Color), ReplyCount = thread.Replies.Count, OwnAuthorName = me,
+                Category = _vm.CategoryOf(thread.Root), ReplyCount = thread.Replies.Count, OwnAuthorName = me,
             });
             foreach (var reply in thread.Replies)
             {
@@ -156,7 +156,7 @@ public partial class CommentsView : PaneRefreshView
                 {
                     Annotation = reply,
                     PageIndex = PageOfAnnotation(file, reply, ref pageOf) ?? thread.Page,
-                    Depth = 1, OwnAuthorName = me, Category = _vm.ColourName(reply.Color),
+                    Depth = 1, OwnAuthorName = me, Category = _vm.CategoryOf(reply),
                 });
             }
         }

@@ -194,7 +194,7 @@
                 <TextBlock Grid.Row="12" Grid.Column="0" Text="Ctrl+X" FontFamily="Consolas,monospace" FontWeight="Bold" Margin="0,2,20,2" />
                 <TextBlock Grid.Row="12" Grid.Column="1" Text="Cut selected annotation (notes, text boxes, rectangles, pen)" Margin="0,2" />
                 <TextBlock Grid.Row="13" Grid.Column="0" Text="Ctrl+V" FontFamily="Consolas,monospace" FontWeight="Bold" Margin="0,2,20,2" />
-                <TextBlock Grid.Row="13" Grid.Column="1" Text="Paste annotation onto the current page (any open document)" Margin="0,2" />
+                <TextBlock Grid.Row="13" Grid.Column="1" Text="Paste an image or a copied annotation onto the current page" Margin="0,2" />
                 <TextBlock Grid.Row="14" Grid.Column="0" Text="F7" FontFamily="Consolas,monospace" FontWeight="Bold" Margin="0,2,20,2" />
                 <TextBlock Grid.Row="14" Grid.Column="1" Text="Next misspelling (in the note editor)" Margin="0,2" />
             </Grid>
