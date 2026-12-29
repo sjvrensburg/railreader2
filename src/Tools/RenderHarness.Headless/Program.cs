@@ -382,7 +382,7 @@ foreach (var shot in config.Shots)
             double vw = vp?.Bounds.Width ?? window.Width;
             double z = tab.Camera.Zoom;
             tab.Camera.OffsetX = vw * 0.5 - ac.Cx * z;
-            tab.Camera.OffsetY = vh * 0.45 - ac.Cy * z;
+            tab.Camera.OffsetY = vh * 0.5 - ac.Cy * z; // low enough to clear the floating toolbar
             vm.RequestCameraUpdate();
             Pump(10);
         }
@@ -392,6 +392,8 @@ foreach (var shot in config.Shots)
         // preference that is NOT saved (the sidecar only writes through OnReadingGuidePrefsChanged).
         if (shot.GuideX > 0 && shot.GuideY > 0)
         {
+            if (!vm.ExperimentalFeaturesEnabled)
+                Console.Error.WriteLine("    [guide] experimental features are off in this config folder, so the guide won't show");
             var prefs = vm.ReadingGuidePrefs;
             guidePrevFollow = prefs.Follow;
             prefs.Follow = RailReader2.Services.ReadingGuideFollow.Always;

@@ -1,12 +1,14 @@
 using RailReader.Core.Models;
+using RailReader.Renderer.Skia;
+using SkiaSharp;
 
 namespace RailReader2.RenderHarness.Headless;
 
 /// <summary>
 /// Injects a small, representative set of annotations onto a page — placed over
 /// real detected text so the result looks like a genuine markup session: a red
-/// underline on the title, yellow highlights over a couple of body lines, and a
-/// freehand "scribble" in the margin.
+/// underline on the title, yellow highlights over a couple of body lines, a
+/// freehand "scribble" in the margin, and a pasted picture beside the text.
 /// </summary>
 internal static class AnnotationDemo
 {
@@ -45,7 +47,8 @@ internal static class AnnotationDemo
         // Underline the title line(s), in red.
         if (title is { } t)
         {
-            var rects = LineRects(t, maxLines: 2);
+            // A line box ends at the baseline: leave a small gap under the letters.
+            var rects = LineRects(t, maxLines: 2).Select(r => r with { H = r.H + 2.5f }).ToList();
             list.Add(new UnderlineAnnotation { Rects = rects, Color = Red, Opacity = 1f });
             foreach (var r in rects) Grow(r.X, r.Y, r.W, r.H);
         }
@@ -68,8 +71,34 @@ internal static class AnnotationDemo
         list.Add(new FreehandAnnotation { Color = Red, Opacity = 1f, StrokeWidth = 2.2f, Points = pts });
         foreach (var p in pts) Grow(p.X, p.Y, 0, 0);
 
+        // A pasted picture in the empty margin right of the body text. Not part of the framing.
+        if (body is { } text && AnnotationImage.Create(Chart()) is { } image)
+        {
+            (image.W, image.H) = (96, 72);
+            (image.X, image.Y) = (Math.Min(text.BBox.X + text.BBox.W + 14, (float)pageW - image.W - 8), text.BBox.Y - 24);
+            list.Add(image);
+        }
+
         if (maxX < minX) return ((float)(pageW / 2), (float)(pageH * 0.3)); // nothing placed
         return ((minX + maxX) / 2f, (minY + maxY) / 2f);
+    }
+
+    /// <summary>A small chart, as a reader might paste from another program.</summary>
+    static byte[] Chart()
+    {
+        using var surface = SKSurface.Create(new SKImageInfo(480, 360));
+        var c = surface.Canvas;
+        c.Clear(SKColors.White);
+        using var line = new SKPaint { Color = new SKColor(0x33, 0x33, 0x33), StrokeWidth = 5, IsStroke = true, IsAntialias = true };
+        c.DrawRect(3, 3, 474, 354, line);
+        c.DrawLine(50, 40, 50, 310, line);
+        c.DrawLine(50, 310, 440, 310, line);
+        using var bar = new SKPaint { Color = new SKColor(0x2B, 0x6C, 0xB0), IsAntialias = true };
+        int[] heights = [90, 135, 165, 210, 240];
+        for (int i = 0; i < heights.Length; i++)
+            c.DrawRect(78 + i * 72, 307 - heights[i], 46, heights[i], bar);
+        using var data = surface.Snapshot().Encode(SKEncodedImageFormat.Png, 100);
+        return data.ToArray();
     }
 
     /// <summary>Detected line boxes for a block, falling back to the block's own box.</summary>
@@ -77,7 +106,7 @@ internal static class AnnotationDemo
     {
         if (b.Lines is { Count: > 0 } lines)
             return lines.Take(maxLines)
-                .Select(l => new HighlightRect(l.X, l.Y, l.Width, l.Height))
+                .Select(l => new HighlightRect(l.X, l.Y - l.Height / 2, l.Width, l.Height)) // Y is the line's centre
                 .ToList();
         return [new HighlightRect(b.BBox.X, b.BBox.Y, b.BBox.W, b.BBox.H)];
     }

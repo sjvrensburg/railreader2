@@ -81,7 +81,7 @@ Everything runs on your own computer. The layout model is included in the downlo
 
 **Notes and highlights**
 - Highlight, underline, strike out, draw, add text notes and text boxes, with undo.
-- Comments on highlights (double-click one), and merging of overlapping highlights.
+- Comments on highlights (double-click one), and overlapping highlights of the same colour join into one.
 - Spell checking in notes (British and American English included, and you can add other Hunspell dictionaries).
 - Paste a screenshot or any copied image onto a page with `Ctrl+V`, or drag image files onto it. They are saved in the PDF.
 - Annotations save automatically. You can export them into a copy of the PDF or share them as a file, and comments already in a PDF (from a reviewer, say) appear in the comments list alongside your own.
@@ -153,6 +153,7 @@ Press **F1** at any time for the full list of keyboard shortcuts. These are the 
 | `Ctrl+Shift+H` / `G` / `T` / `E` | Next heading / figure / table / equation |
 | `Ctrl+F` | Search |
 | `Ctrl+E` | Annotation mode |
+| `Ctrl+V` | Paste an image or a copied annotation |
 | `Alt+Left` / `Alt+Right` | Back / forward |
 | `F11` | Full screen |
 | `Ctrl+,` | Settings |

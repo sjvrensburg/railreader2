@@ -50,7 +50,7 @@
     },
     "softwareVersion": "3.96.0.0",
     "datePublished": "2026-02-18",
-    "dateModified": "2026-11-16",
+    "dateModified": "2026-12-29",
     "license": "https://opensource.org/licenses/MIT",
     "author": {
       "@type": "Person",
@@ -164,7 +164,7 @@
           <p class="feature-row__eyebrow label-sm">Layout analysis</p>
           <h3>It reads the page before you do</h3>
           <p>A deep-learning model maps every page — text, headings, figures, tables, equations — and works out the reading order. Everything else builds on that.</p>
-          <p>Docling Heron by default, or PP-DocLayoutV3 and PP-DocLayout-S as downloadable alternatives.</p>
+          <p>Docling Heron by default, or PP-DocLayoutV4, PP-DocLayoutV3 and PP-DocLayout-S as downloadable alternatives.</p>
           <p>Scanned documents work too: opt-in OCR recovers the missing text layer — straightening a crooked scan as it goes, with optional multilingual language packs — so rail reading, search, and selection behave as they do on a born-digital page.</p>
         </div>
         <div class="feature-row__media">
@@ -176,7 +176,7 @@
           <p class="feature-row__eyebrow label-sm">Rail reading</p>
           <h3>One line at a time</h3>
           <p>Past your zoom threshold, navigation locks to the detected blocks and advances line by line. Optional line-focus dimming fades all but the current line, so your eye never loses its place.</p>
-          <p>Hold Ctrl and drag to free-pan a figure; release to snap back. Hold Ctrl on its own for a second to keep free pan on while you annotate around it, and tap Ctrl to return. Press R to start rail reading at whatever zoom you're at.</p>
+          <p>Hold Ctrl and drag to free-pan a figure; release to snap back. Hold Ctrl on its own for a second to keep free pan on while you annotate around it &mdash; a banner tells you when it is on &mdash; and tap Ctrl to return. Press R to start rail reading at whatever zoom you're at.</p>
         </div>
         <div class="feature-row__media">
           <figure class="frame"><img src="img/line_focus_blur.png" alt="railreader2 rail mode with line-focus dimming — the active line stays lit while surrounding lines fade" loading="lazy" width="1440" height="980" onclick="openLightbox(this)" tabindex="0" role="button" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openLightbox(this);}"></figure>
@@ -207,11 +207,12 @@
           <p class="feature-row__eyebrow label-sm">Mark it up</p>
           <h3>Highlights, notes, and ink</h3>
           <p>Highlight, underline, strikethrough, squiggly, pen, rectangles, sticky notes, and text boxes from the annotation toolbar — saved as native PDF annotations or a sidecar. Select, move, resize, copy and paste between documents, undo; export or import as JSON or a flattened PDF.</p>
-          <p>Any highlight can carry a comment &mdash; double-click it &mdash; and overlapping highlights can be merged into one. Comments are saved into the PDF, so other readers show them too.</p>
+          <p>Any highlight can carry a comment &mdash; double-click it &mdash; and a highlight drawn over one of the same colour joins it. Comments are saved into the PDF, so other readers show them too.</p>
+          <p>Paste a screenshot or any copied picture onto the page, or drag image files onto it, then move and resize it. Transparent backgrounds are kept, and the image is saved in the PDF.</p>
           <p>Notes and text boxes are spell-checked as you type, with British and American English dictionaries built in and a personal word list for your own terms.</p>
         </div>
         <div class="feature-row__media">
-          <figure class="frame"><img src="img/annotations.png" alt="railreader2 annotation tools — highlights, freehand pen, rectangles, and text notes on a PDF page" loading="lazy" width="1500" height="1040" onclick="openLightbox(this)" tabindex="0" role="button" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openLightbox(this);}"></figure>
+          <figure class="frame"><img src="img/annotations.png" alt="railreader2 annotation tools — a highlight, an underline, pen strokes, and a pasted chart on a PDF page" loading="lazy" width="1500" height="1040" onclick="openLightbox(this)" tabindex="0" role="button" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openLightbox(this);}"></figure>
         </div>
       </div>
       <div class="feature-row" data-reveal>
@@ -523,7 +524,7 @@
         <tr><td>Delete</td><td>Delete selected annotation (browse mode)</td></tr>
         <tr><td>Ctrl+C</td><td>Copy selected text, or the selected annotation</td></tr>
         <tr><td>Ctrl+X</td><td>Cut selected annotation</td></tr>
-        <tr><td>Ctrl+V</td><td>Paste annotation onto the current page</td></tr>
+        <tr><td>Ctrl+V</td><td>Paste an image or a copied annotation onto the current page</td></tr>
         <tr><td>F7</td><td>Next misspelling (in the note editor)</td></tr>
       </tbody>
     </table>
