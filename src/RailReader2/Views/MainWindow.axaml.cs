@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Input.Platform;
+using Avalonia.Platform.Storage;
 using RailReader.Core;
 using RailReader.Core.Models;
 using RailReader2.ViewModels;
@@ -534,7 +535,31 @@ public partial class MainWindow : Window
             using var bitmap = new Avalonia.Media.Imaging.Bitmap(ms);
             await clipboard.SetBitmapAsync(bitmap);
         };
+
+        vm.ReadClipboardImage = ReadClipboardImage;
     }
+
+    /// <summary>A picture on the system clipboard (a screenshot, "Copy image" in a browser), or an image file
+    /// copied in a file manager.</summary>
+    private async Task<byte[]?> ReadClipboardImage()
+    {
+        if (TopLevel.GetTopLevel(this)?.Clipboard is not { } clipboard) return null;
+        if (await clipboard.TryGetBitmapAsync() is { } bitmap)
+            return await EncodeAndDispose(bitmap);
+        var path = (await clipboard.TryGetFilesAsync())?.Select(f => f.TryGetLocalPath())
+            .FirstOrDefault(p => p is not null && IsImagePath(p));
+        return path is null ? null : await System.IO.File.ReadAllBytesAsync(path);
+    }
+
+    private static Task<byte[]> EncodeAndDispose(Avalonia.Media.Imaging.Bitmap bitmap) => Task.Run(() =>
+    {
+        using (bitmap)
+        using (var ms = new System.IO.MemoryStream())
+        {
+            bitmap.Save(ms, Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
+            return ms.ToArray();
+        }
+    });
 
     private void UpdateRailToolBarVisibility()
     {
@@ -743,7 +768,7 @@ public partial class MainWindow : Window
             case Key.X:
                 vm.CutSelectedAnnotation(); e.Handled = true; return true;
             case Key.V:
-                vm.PasteAnnotation(); e.Handled = true; return true;
+                vm.FireAndForget(vm.PasteAsync(), nameof(vm.PasteAsync)); e.Handled = true; return true;
             case Key.L:
                 vm.FireAndForget(vm.CopyBlockAsLatex(), nameof(vm.CopyBlockAsLatex));
                 e.Handled = true; return true;

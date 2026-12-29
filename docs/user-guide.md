@@ -57,7 +57,7 @@ When there is a new version:
 
 ### Opening a PDF
 
-Use **File > Open** or press `Ctrl+O` to open a PDF, or drag one (or several) from your file manager onto the window — each opens in its own tab, and a dropped `.railreading` package is imported as from File > Open. You can also pass a file path as a command-line argument. When no file is open, a welcome panel shows an **Open a PDF…** button and a few quick hints for getting started with rail reading. Once you have opened some documents, it also lists your **recent documents** — each with a picture of its first page, how far you've read ("page 41 of 230") and how many notes it has — and a box for [searching all of them](#library-search). Click a document to open it where you left off. To take one off the list, right-click it and choose **Remove from Recent Documents**, or use **File > Recent Files > Remove from Recent**. This only shortens the list: the document's notes, portals and library entry stay.
+Use **File > Open** or press `Ctrl+O` to open a PDF, or drag one (or several) from your file manager onto the window — each opens in its own tab, and a dropped `.railreading` package is imported as from File > Open. (An image dropped on a page is [placed there](#adding-images).) You can also pass a file path as a command-line argument. When no file is open, a welcome panel shows an **Open a PDF…** button and a few quick hints for getting started with rail reading. Once you have opened some documents, it also lists your **recent documents** — each with a picture of its first page, how far you've read ("page 41 of 230") and how many notes it has — and a box for [searching all of them](#library-search). Click a document to open it where you left off. To take one off the list, right-click it and choose **Remove from Recent Documents**, or use **File > Recent Files > Remove from Recent**. This only shortens the list: the document's notes, portals and library entry stay.
 
 ### First steps
 
@@ -403,7 +403,7 @@ Toggle **Annotation Mode** from the toolbar's Annotate button (or `Ctrl+E`, the 
 | **Rectangle** | `3` | Draw rectangular outlines or filled regions. |
 | **Text Note** | `4` | Click to place a note. Shows as a small folded-corner icon; click the icon in browse mode to expand/collapse the popup. Click an existing note in Text Note mode to edit. |
 | **Text Box** | — | Typewriter-style free text; drag a box, then type its text in the note editor. |
-| **Eraser** | `5` | Click on an annotation to remove it. |
+| **Eraser** | `5` | Click on an annotation to remove it (not an image: select it and press `Delete`). |
 
 Underline, Strikethrough, Squiggly, and Text Box have no numeric shortcut — pick them from the toolbar.
 
@@ -455,9 +455,17 @@ In **browse mode** (no annotation tool active), click on any annotation to selec
 
 Press `Delete` or `Backspace` in browse mode to remove the selected annotation. This uses the same undo-supported removal as the eraser.
 
+### Adding images
+
+Copy a picture anywhere (a screenshot, **Copy image** in a browser, an image file in your file manager, or **Copy Image** on a figure in RailReader2) and press `Ctrl+V`. It appears in the middle of the part of the page you are looking at, selected. Drag it to move it, or drag a corner to resize it; it keeps its proportions. Right-click and choose **Paste Here** to place it at the pointer.
+
+You can also **drag images onto a page**, from your file manager or another app: they land where you drop them. (Some browsers hand over only a link, not the picture. Copy the image and paste it instead.) This works in split panes and tear-off windows too.
+
+A pasted or dropped image is an annotation: you can add a comment to it, copy it, delete it with `Delete` and undo every step. It is saved in the PDF, and other PDF readers show it as a stamp. Ink and notes always show on top of it, and the eraser leaves it alone. Very large pictures are scaled down to 8 megapixels. If you copied both an image and an annotation, `Ctrl+V` pastes the one you copied last.
+
 ### Copy and paste
 
-Select a text note, text box, rectangle, or pen stroke and press `Ctrl+C` to copy it (or `Ctrl+X` to cut it). `Ctrl+V` pastes it onto the current page — of the same document or any other open one. Pasting back onto the page it came from offsets each copy slightly so it doesn't sit on top of the original. Right-click on the page and choose **Paste Annotation Here** to place it at the pointer instead. A pasted annotation is a new annotation of its own, saved like any other, and `Ctrl+Z` undoes the paste.
+Select a text note, text box, rectangle, pen stroke, or image and press `Ctrl+C` to copy it (or `Ctrl+X` to cut it). `Ctrl+V` pastes it onto the current page — of the same document or any other open one. Pasting back onto the page it came from offsets each copy slightly so it doesn't sit on top of the original. Right-click on the page and choose **Paste Here** to place it at the pointer instead. A pasted annotation is a new annotation of its own, saved like any other, and `Ctrl+Z` undoes the paste.
 
 Text markup isn't copied as an annotation; `Ctrl+C` on a selected highlight copies the text under it instead. Copying a note or text box also puts its text on the system clipboard, for pasting into other apps. Right-clicking an annotation offers the same copy, cut, and delete actions. Pasting is unavailable while the view is rotated.
 
@@ -1132,7 +1140,7 @@ The log is overwritten at the start of each session. Old `.log` files are automa
 | `Ctrl+L` | Copy current block as LaTeX / Markdown / description (VLM) |
 | `Ctrl+C` | Copy selected text, or the selected annotation (a highlight copies its text) |
 | `Ctrl+X` | Cut selected annotation |
-| `Ctrl+V` | Paste annotation onto the current page |
+| `Ctrl+V` | Paste an image or a copied annotation onto the current page |
 | `F7` | Next misspelling (in the note editor) |
 | `Escape` | Cancel / close / stop / exit fullscreen |
 

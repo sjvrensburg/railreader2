@@ -269,6 +269,17 @@ public partial class DocumentView : UserControl, IViewportSurface
             vm.FocusSurface(this, vp);
     }
 
+    /// <summary>Whether a drag's pointer is over this view's pages.</summary>
+    internal bool IsUnder(DragEventArgs e)
+        => _viewport is not null && IsEffectivelyVisible && new Rect(Viewport.Bounds.Size).Contains(e.GetPosition(Viewport));
+
+    /// <summary>Focuses this view, as a press would, on the page a drop landed on; returns the point on it.</summary>
+    internal (double PageX, double PageY) TakeDropAt(DragEventArgs e)
+    {
+        if (_shared is { } vm && _viewport is { } vp) vm.FocusSurface(this, vp);
+        return Viewport.PagePointForDrop(e.GetPosition(Viewport));
+    }
+
     /// <summary>Switch the rendered tab (active document changed).</summary>
     public void SetTab(TabViewModel? tab)
     {

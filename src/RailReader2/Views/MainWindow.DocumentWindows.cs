@@ -46,6 +46,7 @@ public partial class MainWindow
             KeyUpHandler = e => TryHandleKeyUp(vm, e),
         };
         win.Host(view);
+        AcceptDrops(win);
         win.Closed += OnDocumentWindowClosed;
         // Activating the window (click / alt-tab) focuses its pane so input routes there. A named
         // handler (not a lambda) so it can be detached symmetrically in OnDocumentWindowClosed.

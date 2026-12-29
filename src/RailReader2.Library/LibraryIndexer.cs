@@ -102,7 +102,7 @@ public static class LibraryIndexer
                 string? comment = a.EffectiveContents ?? a.Contents;
                 comment = string.IsNullOrWhiteSpace(comment) ? null : TextNormalizer.Normalize(comment);
                 if (marked is null && comment is null) continue;
-                notes.Add(new NoteEntry(page, KindOf(a), marked, comment, a.Author, a.Color, a.NativeId,
+                notes.Add(new NoteEntry(page, KindOf(a), marked, comment, a.Author, a is ImageAnnotation ? null : a.Color, a.NativeId,
                     a.Source != AnnotationSource.InPdf ? NoteSource.RailReader
                         : a.WrittenByRailReader ? NoteSource.InPdfByRailReader : NoteSource.InPdf,
                     string.IsNullOrEmpty(a.InReplyTo) ? null : a.InReplyTo));

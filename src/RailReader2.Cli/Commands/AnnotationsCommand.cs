@@ -238,6 +238,11 @@ public static class AnnotationsCommand
                 Type = "free_text",
                 X = ft.X, Y = ft.Y, W = ft.W, H = ft.H
             },
+            ImageAnnotation im => new AnnotationOutput
+            {
+                Type = "image",
+                X = im.X, Y = im.Y, W = im.W, H = im.H
+            },
             _ => new AnnotationOutput { Type = "unknown" }
         };
 

@@ -35,7 +35,7 @@
             <MenuItem Header="_Redo" InputGesture="Ctrl+Shift+Z" Click="OnRedo" IsEnabled="{Binding HasDocument}" />
             <MenuItem Header="Cu_t Annotation" InputGesture="Ctrl+X" Click="OnCut" IsEnabled="{Binding HasDocument}" />
             <MenuItem Header="_Copy" InputGesture="Ctrl+C" Click="OnCopy" IsEnabled="{Binding HasDocument}" />
-            <MenuItem Header="_Paste Annotation" InputGesture="Ctrl+V" Click="OnPaste" IsEnabled="{Binding HasDocument}" />
+            <MenuItem Header="_Paste" InputGesture="Ctrl+V" Click="OnPaste" IsEnabled="{Binding HasDocument}" />
             <MenuItem Header="_Delete Annotation" InputGesture="Delete" Click="OnDeleteAnnotation" IsEnabled="{Binding HasDocument}" />
             <MenuItem Header="Add/Edit Co_mment..." Click="OnEditComment" IsEnabled="{Binding HasDocument}" />
             <MenuItem Header="_Reply to Comment..." Click="OnReplyToComment" IsEnabled="{Binding HasDocument}" />
