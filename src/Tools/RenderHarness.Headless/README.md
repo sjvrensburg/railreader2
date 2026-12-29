@@ -36,7 +36,11 @@ GitHub Actions. PDFium and the ONNX layout model must be available (the model is
 found via the app's normal `models/` search path — run
 `./scripts/download-model.sh` if rail mode / the debug overlay come up empty).
 
-The source PDFs referenced by `screenshots.json` live in `experiments/PDFs/`.
+The source PDFs referenced by `screenshots.json` live in `experiments/PDFs/` (not in git).
+
+The tool uses your real config folder. To leave it alone, run with `HOME` set to an empty folder that holds the
+layout model in `.config/railreader2/models/`, and, for the `reading_guide` shot, `{"enabled": true}` in
+`.config/railreader2/experimental_prefs.json`.
 
 ## Adding / updating a screenshot
 
