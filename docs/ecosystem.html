@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>The Ecosystem — railreader2</title>
-  <meta name="description" content="railreader2 is built on RailReaderCore, an open-source set of NuGet packages for rail reading, layout analysis, OCR and Markdown export, and is paired with RailMark, a command-line tool for PDF review markup.">
+  <meta name="description" content="railreader2 is built on RailReaderCore, an open-source set of NuGet packages for rail reading, layout analysis, OCR and Markdown export, and has two companions: RailMark, a command-line tool for PDF review markup, and Rail Narrator, which reads PDFs aloud.">
   <meta name="author" content="Stéfan Janse van Rensburg">
   <link rel="canonical" href="https://sjvrensburg.github.io/railreader2/ecosystem.html">
   <link rel="icon" href="img/logo.png" type="image/png">
@@ -12,11 +12,11 @@
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://sjvrensburg.github.io/railreader2/ecosystem.html">
   <meta property="og:title" content="The Ecosystem — railreader2">
-  <meta property="og:description" content="RailReaderCore (the reading engine, as NuGet packages) and RailMark (PDF review markup for AI agents): the projects around railreader2.">
+  <meta property="og:description" content="RailReaderCore (the reading engine, as NuGet packages), RailMark (PDF review markup for AI agents) and Rail Narrator (PDFs read aloud, maths included): the projects around railreader2.">
   <meta property="og:image" content="https://sjvrensburg.github.io/railreader2/img/rail_mode.png">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="The Ecosystem — railreader2">
-  <meta name="twitter:description" content="RailReaderCore (the reading engine, as NuGet packages) and RailMark (PDF review markup for AI agents).">
+  <meta name="twitter:description" content="RailReaderCore (the reading engine, as NuGet packages), RailMark (PDF review markup for AI agents) and Rail Narrator (PDFs read aloud, maths included).">
   <meta name="twitter:image" content="https://sjvrensburg.github.io/railreader2/img/rail_mode.png">
   <meta name="theme-color" content="#f4eee2">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -82,13 +82,13 @@
   <main id="main-content">
     <article class="content">
       <h1>The ecosystem</h1>
-      <p class="subtitle">railreader2 is the reader. Two sibling projects take the same ideas further.</p>
+      <p class="subtitle">railreader2 is the reader. Three sibling projects take the same ideas further.</p>
 
       <p>
         railreader2 is a thin desktop shell. The reading engine underneath it &mdash; rail navigation, layout
-        analysis, OCR, search, annotations and Markdown export &mdash; lives in its own library, and a separate
-        command-line tool uses that same engine to move review markup in and out of PDFs. All three are free and
-        open source (MIT).
+        analysis, OCR, search, annotations and Markdown export &mdash; lives in its own library. Two
+        more projects use that same engine: a command-line tool that moves review markup in and out of PDFs, and a
+        desktop app that reads PDFs aloud. All four are free and open source (MIT).
       </p>
 
       <div class="eco-cards">
@@ -151,6 +151,35 @@
           </p>
         </section>
 
+        <section class="eco-card" id="rail-narrator" aria-labelledby="rail-narrator-title">
+          <p class="eco-card__eyebrow label-sm">Desktop app &middot; Linux, Windows preview</p>
+          <h2 id="rail-narrator-title">Rail Narrator</h2>
+          <p>
+            Reads a PDF aloud and highlights each passage on the page as it is spoken. It is made for papers and
+            technical documents: instead of reading out symbols, it can say what an equation means. It is an early
+            release, developed on Linux; the Windows build is a preview.
+          </p>
+          <ul>
+            <li><strong>Follows along on the page</strong> &mdash; the highlight moves word by word, and the view
+              keeps up with the reading at any zoom.</li>
+            <li><strong>Reads maths for meaning</strong> &mdash; with a language model you choose, in the cloud or on
+              your own computer. Without one, an optional formula model can read equations as notation.</li>
+            <li><strong>Skips what you would skip</strong> &mdash; running heads, page numbers, footnotes, references
+              and table cells.</li>
+            <li><strong>Notes and audiobooks</strong> &mdash; highlight and take notes as you listen, or export the
+              narration as an audiobook with chapters.</li>
+          </ul>
+          <p>
+            It is built on RailReaderCore, and speech runs on your own computer. Nothing leaves it unless you set up
+            a remote model for the maths.
+          </p>
+          <p class="eco-card__links">
+            <a class="btn btn--primary" href="https://sjvrensburg.github.io/rail-narrator/">Rail Narrator website</a>
+            <a class="btn btn--secondary" href="https://github.com/sjvrensburg/rail-narrator">Rail Narrator on GitHub</a>
+            <a class="btn btn--secondary" href="https://github.com/sjvrensburg/rail-narrator/releases">Releases</a>
+          </p>
+        </section>
+
       </div>
 
       <h2 id="together">How they fit together</h2>
@@ -160,7 +189,9 @@
         <li><strong>RailMark</strong> turns those annotations into a Markdown or JSON summary you can hand to an AI
           &mdash; and writes an AI reviewer's markup back into a PDF, where railreader2 shows it in the
           <a href="guide.html#comments">Comments</a> list and on the page.</li>
-        <li><strong>RailReaderCore</strong> is the shared engine under both, and the part to build on if you want
+        <li><strong>Rail Narrator</strong> is for listening to the same papers. Notes you take while it reads can be
+          written into the PDF, where railreader2 shows them too.</li>
+        <li><strong>RailReaderCore</strong> is the shared engine under all three, and the part to build on if you want
           rail reading or PDF structure extraction in your own .NET project.</li>
       </ul>
       <p>

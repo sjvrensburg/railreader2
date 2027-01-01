@@ -231,10 +231,11 @@ Encrypted PDFs take `--password`. Run `railreader2-cli <command> --help` for eve
 
 ## The wider family
 
-railreader2 is one of three connected projects, all MIT-licensed. There is a short [ecosystem page](https://sjvrensburg.github.io/railreader2/ecosystem.html) with more detail.
+railreader2 is one of four connected projects, all MIT-licensed. There is a short [ecosystem page](https://sjvrensburg.github.io/railreader2/ecosystem.html) with more detail.
 
 - **[RailReaderCore](https://github.com/sjvrensburg/RailReaderCore)** is the reading engine under railreader2, as a set of portable .NET libraries on [NuGet](https://www.nuget.org/packages?q=RailReader): rail navigation, layout analysis, OCR, search, annotations and Markdown export. Use it if you want these in your own project.
 - **[RailMark](https://sjvrensburg.github.io/railmark/)** ([source](https://github.com/sjvrensburg/railmark)) reads the highlights and comments in a PDF out as Markdown or JSON, exports any PDF to layout-aware Markdown, and writes an AI reviewer's markup back in as native PDF annotations. It is built on RailReaderCore, and works with the annotations you make in railreader2.
+- **[Rail Narrator](https://sjvrensburg.github.io/rail-narrator/)** ([source](https://github.com/sjvrensburg/rail-narrator)) reads a PDF aloud, highlighting each passage on the page as it is spoken, and can say what an equation means instead of reading out its symbols. It is an early release for Linux, with a Windows preview, and is also built on RailReaderCore.
 
 ## Why I built this
 
