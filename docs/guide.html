@@ -1329,6 +1329,17 @@
         and may return truncated output; disable the checkbox in that case.
       </p>
 
+      <h3>Photographed pages</h3>
+      <p>
+        Turn on <strong>Straighten blocks on tilted pages</strong> under
+        <strong>Settings &gt; AI Assistant</strong> (off by default) if you copy equations or tables from
+        photographed pages. When a page is clearly tilted or skewed, by about 2&deg; or more, the block is
+        straightened before the model sees it. Straight pages are sent as they are, and the page on screen
+        and <strong>Copy Image</strong> don't change. It needs the <strong>PP-DocLayoutV4</strong> layout model
+        (<strong>Settings &gt; Layout Model</strong>), the only one that measures how a page is tilted.
+        The command-line equivalent is <code>export --rectify</code>.
+      </p>
+
       <h3>Recommended models</h3>
       <ul>
         <li><strong>Cloud (OpenAI):</strong> <code>gpt-5.4-nano-2026-03-17</code> &mdash;

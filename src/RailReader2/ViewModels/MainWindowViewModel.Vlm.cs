@@ -116,6 +116,30 @@ public sealed partial class MainWindowViewModel
     private static BlockAction DefaultActionForBlock(BlockRole role) =>
         VlmService.GetBlockAction(role) ?? BlockAction.LaTeX;
 
+    private readonly VlmPreferences _vlmPrefs = VlmPreferences.Load();
+
+    public VlmPreferences VlmPrefs => _vlmPrefs;
+
+    public void OnVlmPrefsChanged() => _vlmPrefs.Save();
+
+    /// <summary>The block as the vision model gets it: a sideways block (a rotated table) turned upright
+    /// and, when <paramref name="straightenWith"/> is a page geometry Core's gate finds worth correcting
+    /// (a clear tilt or skew), straightened. Same as the CLI's <c>export --rectify</c>.</summary>
+    /// <param name="straightenWith">The page's predicted geometry, or null for the plain crop.</param>
+    internal static byte[]? RenderBlockForVlm(IPdfService pdf, int page, LayoutBlock block,
+        double pageWidth, double pageHeight, int viewRotation, PageGeometry? straightenWith)
+    {
+        // A correction without a homography is a bare quarter turn, which UprightTurns already holds.
+        // With one, the page's own turn is part of it, so the block needs only what is left (TurnsAfter).
+        var correction = PageRectifier.Plan(straightenWith, pageWidth, pageHeight);
+        bool straighten = correction?.Homography is not null;
+        return BlockCropRenderer.RenderBlockAsPng(
+            pdf, page, block.BBox, pageWidth, pageHeight,
+            uprightTurns: straighten ? correction!.TurnsAfter(block.UprightTurns) : block.UprightTurns,
+            viewRotation: viewRotation,
+            pageRectification: correction?.Homography, quad: block.Quad);
+    }
+
     private async Task SendBlockToVlm(DocumentModel doc, Viewport vp, LayoutBlock block, BlockAction action)
     {
         var endpoint = VlmClients.EndpointFrom(AppConfig);
@@ -133,10 +157,10 @@ public sealed partial class MainWindowViewModel
         };
         ShowStatusToast($"Sending to VLM ({label})...");
 
-        // Turn a sideways block (a rotated table) upright before the model reads it.
-        var pngBytes = BlockCropRenderer.RenderBlockAsPng(
-            doc.Pdf, vp.CurrentPage, block.BBox, vp.PageWidth, vp.PageHeight,
-            uprightTurns: block.UprightTurns, viewRotation: doc.ViewRotation);
+        var geometry = _vlmPrefs.StraightenBlocks
+            && doc.TryGetAnalysis(vp.CurrentPage, vp.AnalysisParams, out var analysis) ? analysis.Geometry : null;
+        var pngBytes = RenderBlockForVlm(
+            doc.Pdf, vp.CurrentPage, block, vp.PageWidth, vp.PageHeight, doc.ViewRotation, geometry);
         if (pngBytes is null)
         {
             ShowNotice("Failed to render block", NoticeKind.Error);
