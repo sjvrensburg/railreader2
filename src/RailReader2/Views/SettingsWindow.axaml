@@ -836,6 +836,14 @@
                         <TextBlock Classes="status"
                                    Text="Forces the model to return a JSON object matching a strict schema. Produces cleaner LaTeX/Markdown on capable models (GPT-4o, Qwen2.5-VL, Gemini, etc.). Some local or OCR-specialised models may not support JSON schema and will fail or return truncated output — disable this if you see errors." />
 
+                        <CheckBox Name="VlmStraightenBlocks"
+                                  Content="Straighten blocks on tilted pages"
+                                  IsCheckedChanged="OnVlmStraightenChanged" />
+                        <TextBlock Classes="status"
+                                   Text="For photographed pages: a block on a page that is clearly tilted or skewed is straightened before the model sees it. Pages that are already straight are not changed. Needs the PP-DocLayoutV4 layout model." />
+                        <TextBlock Name="VlmStraightenNote" Classes="status" TextWrapping="Wrap" IsVisible="False"
+                                   Text="This has no effect at the moment, because another layout model is in use. Choose PP-DocLayoutV4 on the Layout Model page." />
+
                         <Button Name="TestVlmButton" Content="Test Connection"
                                 HorizontalAlignment="Left"
                                 Click="OnTestVlmConnection" />

@@ -644,6 +644,10 @@ Under **Settings > AI Assistant** there's a **Use structured JSON schema respons
 
 Some local or OCR-specialised models (LightOnOCR, certain older Ollama builds) don't reliably support JSON schema and may return truncated or mis-escaped output. If you see errors, disable this checkbox.
 
+### Photographed pages
+
+Turn on **Straighten blocks on tilted pages** under **Settings > AI Assistant** (off by default) if you copy equations or tables from photographed pages. When a page is clearly tilted or skewed, by about 2° or more, the block is straightened before the model sees it. Straight pages are sent as they are, and the page on screen and **Copy Image** don't change. It needs the **PP-DocLayoutV4** layout model (**Settings > Layout Model**), the only one that measures how a page is tilted. The command-line equivalent is `export --rectify`.
+
 ### Recommended models
 
 - **Cloud (OpenAI):** `gpt-5.4-nano-2026-03-17` — best accuracy for equations and tables. Requires an API key from [platform.openai.com](https://platform.openai.com). Note: sends cropped block images to external servers.

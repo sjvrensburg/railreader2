@@ -171,6 +171,8 @@ public partial class SettingsWindow : Window
         VlmModelName.Text = c.VlmModel ?? "";
         VlmApiKey.Text = c.VlmApiKey ?? "";
         VlmStructuredOutput.IsChecked = c.VlmStructuredOutput;
+        VlmStraightenBlocks.IsChecked = vm.VlmPrefs.StraightenBlocks;
+        UpdateVlmStraightenNote(vm);
 
         _customModel = CustomLayoutModelConfig.Load();
         _ocrPrefs = OcrPreferences.Load();
@@ -1739,6 +1741,8 @@ public partial class SettingsWindow : Window
         vm.AppConfig.VlmModel = defaults.VlmModel;
         vm.AppConfig.VlmApiKey = defaults.VlmApiKey;
         vm.AppConfig.VlmStructuredOutput = defaults.VlmStructuredOutput;
+        vm.VlmPrefs.StraightenBlocks = false;
+        vm.OnVlmPrefsChanged();
         vm.Controller.OcrMode = OcrMode.Off;
         vm.AppConfig.DeskewOcrLines = defaults.DeskewOcrLines;
         var ocrPrefs = OcrPreferences.Load();
@@ -1755,6 +1759,19 @@ public partial class SettingsWindow : Window
     private void OnVlmTextChanged(object? sender, TextChangedEventArgs e) => SaveToConfig();
 
     private void OnVlmCheckChanged(object? sender, RoutedEventArgs e) => SaveToConfig();
+
+    private void OnVlmStraightenChanged(object? sender, RoutedEventArgs e)
+    {
+        if (Vm is not { } vm || _loading) return;
+        vm.VlmPrefs.StraightenBlocks = VlmStraightenBlocks.IsChecked == true;
+        vm.OnVlmPrefsChanged();
+        UpdateVlmStraightenNote(vm);
+    }
+
+    /// <summary>Says so when straightening is on but the running layout model predicts no page geometry.</summary>
+    private void UpdateVlmStraightenNote(MainWindowViewModel vm)
+        => VlmStraightenNote.IsVisible = vm.VlmPrefs.StraightenBlocks
+            && vm.ActiveLayoutArchitecture != LayoutModelArchitecture.PPDocLayoutV4;
 
     private void OnVlmProviderChanged(object? sender, SelectionChangedEventArgs e)
     {
